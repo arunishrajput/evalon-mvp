@@ -15,7 +15,9 @@ from app.database import async_session_factory
 from app.models.enums import SubmissionStatus
 from app.models.hackathon import Hackathon
 from app.models.submission import Submission
+from app.pipeline.context_builder import build_repo_context
 from app.pipeline.file_processor import (
+    build_file_tree_summary,
     build_tech_stack,
     detect_language_breakdown,
     detect_project_type,
@@ -25,6 +27,7 @@ from app.pipeline.file_processor import (
     score_readme,
 )
 from app.pipeline.ingestion import clone_repository
+from app.pipeline.static_analysis import run_static_analysis
 
 logger = structlog.get_logger("evalon")
 
@@ -46,11 +49,12 @@ async def _fail(
 
 
 async def ingest_repository(ctx: dict, submission_id: str) -> None:
-    """Stage 1+2: clone the submitted repo, walk+cap it, process its files.
+    """Stage 1+2+3: clone the submitted repo, walk+cap it, process its files, run static analysis.
 
-    Ends with `status = analyzing` — static analysis (Phase 7) continues from
-    there. Idempotent: skips if the submission already progressed past
-    cloning, so an ARQ retry after a crash never double-processes.
+    Stays at `status = analyzing` throughout — Phase 8's evaluation graph is
+    the next status transition. Idempotent: skips if the submission already
+    progressed past cloning, so an ARQ retry after a crash never
+    double-processes.
     """
     settings = get_settings()
     bus = get_event_bus()
@@ -117,10 +121,39 @@ async def ingest_repository(ctx: dict, submission_id: str) -> None:
             f"Tech stack detected: {', '.join(tech_stack) if tech_stack else 'none identified'}.", 34,
         )
 
+        await _emit(bus, channel, "analyzing", "Running static analysis...", 38)
+        static_report = run_static_analysis(clone_result.files, readme_score=readme_score, settings=settings)
+        await _emit(
+            bus, channel, "analyzing",
+            f"Static analysis complete — {static_report.complexity.over_threshold_count} complex function(s), "
+            f"{static_report.secrets.findings_count} potential secret(s) flagged.", 46,
+        )
+
+        repo_context = build_repo_context(
+            clone_result.files,
+            file_tree_summary=build_file_tree_summary(clone_result.files),
+            language_breakdown=language_breakdown,
+            dependencies=dependencies,
+            tech_stack=tech_stack,
+            project_type=project_type,
+            readme_content=read_readme_text(readme_entry),
+            static_analysis=static_report,
+            settings=settings,
+        )
+        submission.analysis_completed_at = datetime.now(timezone.utc)
+        await session.commit()
+        await _emit(
+            bus, channel, "analyzing",
+            f"Analysis report assembled — {len(repo_context.code_samples)} code sample(s) selected.", 50,
+        )
+
         logger.info(
             "ingest_repository_finished",
             submission_id=submission_id,
             files=clone_result.total_files,
             readme_score=readme_score,
             tech_stack=tech_stack,
+            complexity_over_threshold=static_report.complexity.over_threshold_count,
+            secrets_found=static_report.secrets.findings_count,
+            code_samples=len(repo_context.code_samples),
         )

@@ -14,7 +14,7 @@ Deferred features and cut components, with reasons. Per `CLAUDE.md` §10 rule 7,
 
 ## Placeholder logic (`TODO(evalon):` in code)
 
-*(none currently — `demo_progress_job`, the last placeholder, was replaced by the real `ingest_repository` job in Phase 6.)*
+- **`backend/app/pipeline/analyzers/semgrep_runner.py`** — `analyze_semgrep` never invokes a real semgrep binary. It's gated by `settings.enable_semgrep` (default `False`); when disabled it returns a clean "disabled" report, and even if enabled it returns a labelled "not configured" report rather than raising. Real semgrep — the pip package, a vendored rule pack under `backend/rules/`, and a subprocess call with a hard 60s timeout — is cut per the build plan's cut ladder item 5 (added Phase 7). Enabling it later is a config + one dependency change, not a rewrite; see `backend/rules/README.md` for the exact steps.
 
 ## Known gaps (not placeholders, but worth tracking)
 

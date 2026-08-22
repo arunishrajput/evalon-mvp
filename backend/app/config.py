@@ -43,6 +43,14 @@ class Settings(BaseSettings):
     max_binary_file_mb: int = 1
     github_api_timeout_seconds: float = 5.0
 
+    enable_semgrep: bool = False
+    semgrep_timeout_seconds: int = 60
+    semgrep_rules_dir: str = "rules"
+    complexity_threshold: int = 10
+    max_code_samples: int = 5
+    max_sample_lines: int = 500
+    prompt_budget_tokens: int = 2048
+
     @property
     def cors_origins_list(self) -> list[str]:
         """Split the comma-separated CORS_ORIGINS env value into a list."""
