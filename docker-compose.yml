@@ -36,6 +36,8 @@ services:
       - "8000:8000"
     volumes:
       - ./workspace:/workspace
+      - ./scripts:/app/scripts:ro
+      - ./PROGRESS.md:/app/PROGRESS.md:ro
     depends_on:
       postgres:
         condition: service_healthy

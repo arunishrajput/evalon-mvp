@@ -10,10 +10,10 @@ logs:
 	docker compose logs -f
 
 migrate:
-	@echo "not implemented yet"
+	docker compose exec backend alembic upgrade head
 
 seed:
-	@echo "not implemented yet"
+	docker compose exec backend python -m scripts.seed
 
 test:
 	@echo "not implemented yet"
@@ -31,4 +31,5 @@ model-unlock:
 	@echo "not implemented yet"
 
 db-reset:
-	@echo "not implemented yet"
+	docker compose exec postgres psql -U evalon -d evalon -c "DROP SCHEMA public CASCADE; CREATE SCHEMA public;"
+	docker compose exec backend alembic upgrade head
