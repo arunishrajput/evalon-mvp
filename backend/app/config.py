@@ -15,6 +15,7 @@ class Settings(BaseSettings):
 
     ollama_base_url: str = "http://host.docker.internal:11434"
     embed_coexist: bool = True
+    llm_provider: str = "real"
 
     postgres_user: str = "evalon"
     postgres_password: str = "changeme"

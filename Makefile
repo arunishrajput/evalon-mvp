@@ -16,7 +16,7 @@ seed:
 	docker compose exec backend python -m scripts.seed
 
 test:
-	@echo "not implemented yet"
+	docker compose exec backend pytest -v
 
 shell:
 	docker compose exec backend /bin/bash
@@ -25,10 +25,10 @@ ps:
 	docker compose ps
 
 model-status:
-	@echo "not implemented yet"
+	docker compose exec backend python -c "import asyncio, json; from app.core.model_queue import get_model_queue_manager; print(json.dumps(asyncio.run(get_model_queue_manager().health_check()), indent=2))"
 
 model-unlock:
-	@echo "not implemented yet"
+	docker compose exec redis redis-cli DEL evalon:model:lock evalon:model:embed_lock evalon:model:current evalon:model:waiting
 
 db-reset:
 	docker compose exec postgres psql -U evalon -d evalon -c "DROP SCHEMA public CASCADE; CREATE SCHEMA public;"
