@@ -38,7 +38,7 @@ export function AppShell({ children, hackathonContext }: { children: React.React
   }, [hasHydrated, token, user, setUser, clear]);
 
   return (
-    <div className="min-h-screen bg-ink-0">
+    <div className="min-h-screen bg-ink-0 print:bg-white">
       <TopBar hackathonContext={hackathonContext} />
       {children}
     </div>

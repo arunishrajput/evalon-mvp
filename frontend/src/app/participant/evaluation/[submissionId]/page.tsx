@@ -11,6 +11,7 @@ import { ScoreRadarChart, type RadarCriterionDatum } from "@/components/evaluati
 import { CompareCard } from "@/components/evaluation/CompareCard";
 import { AgentResultCard, StrengthWeaknessColumn } from "@/components/evaluation/AgentResultCard";
 import { ConfidenceLegend } from "@/components/evaluation/ConfidenceLegend";
+import { PrintReport } from "@/components/evaluation/PrintReport";
 import { DegradedBanner } from "@/components/degradation/DegradedBanner";
 import { EmptyState } from "@/components/degradation/EmptyState";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -67,6 +68,7 @@ export default function EvaluationPage() {
   const submissionId = params.submissionId;
   const hasHydrated = useAuthHydrated();
   const token = useAuthStore((state) => state.token);
+  const user = useAuthStore((state) => state.user);
 
   const [submission, setSubmission] = React.useState<Submission | null>(null);
   const [evaluation, setEvaluation] = React.useState<Evaluation | null>(null);
@@ -119,9 +121,12 @@ export default function EvaluationPage() {
 
   const criterionByName = React.useMemo(() => new Map(byCriterion.map((c) => [c.criterion, c])), [byCriterion]);
 
+  const submittedByName =
+    submission && user?.id === submission.user_id ? (user.full_name ?? user.email) : null;
+
   return (
     <AppShell>
-      <main className="mx-auto max-w-[1280px] px-s5 py-s8">
+      <main className="screen-report mx-auto max-w-[1280px] px-s5 py-s8">
         {evaluation?.status === "degraded" && (
           <div className="mb-s6">
             <DegradedBanner
@@ -148,9 +153,11 @@ export default function EvaluationPage() {
               <Button variant="outline" size="sm" onClick={exportToPdf}>
                 Export PDF
               </Button>
-              <Button variant="outline" size="sm" asChild>
-                <Link href={`/participant/mentor/${submissionId}`}>Talk to your mentor</Link>
-              </Button>
+              {user?.id === submission.user_id && (
+                <Button variant="outline" size="sm" asChild>
+                  <Link href={`/participant/mentor/${submissionId}`}>Talk to your mentor</Link>
+                </Button>
+              )}
             </div>
           )}
         </header>
@@ -290,6 +297,15 @@ export default function EvaluationPage() {
           </>
         )}
       </main>
+
+      {submission && evaluation && (
+        <PrintReport
+          submission={submission}
+          evaluation={evaluation}
+          submittedByName={submittedByName}
+          agentLabel={agentLabel}
+        />
+      )}
     </AppShell>
   );
 }

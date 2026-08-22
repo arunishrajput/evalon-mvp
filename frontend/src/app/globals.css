@@ -163,17 +163,50 @@ body {
    `.printing` to <body> right before `window.print()` — `ScoreRadarChart`'s
    own `usePrintMode` already watches for this class to disable its
    mid-animation-prints-blank Recharts SVG (CLAUDE.md trap #8). `.no-print`
-   marks chrome that isn't part of the report itself. */
+   marks chrome that isn't part of the report itself.
+
+   The interactive dashboard (dark theme, tabs, radar chart) isn't a
+   printable document — Radix `Tabs` unmounts every inactive panel, so a raw
+   print only ever captured "Overview". `.print-report` (PrintReport.tsx) is
+   a flat, light-themed document hidden on screen and swapped in here instead
+   via `.screen-report`/`.print-report`. Its colors are these `--pr-*`
+   tokens, not the dark `--ink`/`--text` ones — the print equivalent of the
+   screen palette, not a one-off hex value per component. */
+.print-report {
+  --pr-text-hi: #0f172a;
+  --pr-text-mid: #1e293b;
+  --pr-text-lo: #64748b;
+  --pr-rule: #cbd5e1;
+  --pr-signal: #2563eb;
+  --pr-ok-bg: #dcfce7;
+  --pr-ok-text: #166534;
+  --pr-warn-bg: #fef3c7;
+  --pr-warn-text: #92400e;
+}
+
 @media print {
   .no-print {
     display: none !important;
   }
 
   body {
-    background: var(--ink-000);
+    background: #ffffff;
   }
 
   main {
     max-width: 100% !important;
+  }
+
+  .screen-report {
+    display: none !important;
+  }
+
+  .print-report {
+    display: block !important;
+    color: var(--pr-text-mid);
+  }
+
+  .print-section-break {
+    break-before: page;
   }
 }
