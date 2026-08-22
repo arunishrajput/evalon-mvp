@@ -4,11 +4,13 @@ import * as React from "react";
 import { cn } from "@/lib/utils";
 import { useEvaluationStream } from "@/hooks/useEvaluationStream";
 import { EmptyState } from "@/components/degradation/EmptyState";
-import type { AgentCompleteEventData, ProgressEventData } from "@/lib/types";
+import type { AgentCompleteEventData, ProgressEventData, TerminalEventData, TerminalEventType } from "@/lib/types";
 
 export interface ProgressStreamProps {
   submissionId: string;
   className?: string;
+  /** Fires once when a terminal event lands — the cue to fetch the full report. */
+  onTerminal?: (terminal: { type: TerminalEventType; data: TerminalEventData }) => void;
 }
 
 type RowVisualStatus = "pending" | "active" | "waiting" | "done" | "failed";
@@ -168,10 +170,18 @@ function StageRow({ row, index }: { row: StreamRow; index: number }) {
  * pipeline is genuinely an ordered sequence. Collapses to a one-line summary
  * behind a disclosure caret once a terminal event lands.
  */
-export function ProgressStream({ submissionId, className }: ProgressStreamProps) {
+export function ProgressStream({ submissionId, className, onTerminal }: ProgressStreamProps) {
   const stream = useEvaluationStream(submissionId);
   const [expanded, setExpanded] = React.useState(true);
   const collapsedOnce = React.useRef(false);
+  const notifiedOnce = React.useRef(false);
+
+  React.useEffect(() => {
+    if (stream.terminal && !notifiedOnce.current) {
+      notifiedOnce.current = true;
+      onTerminal?.(stream.terminal);
+    }
+  }, [stream.terminal, onTerminal]);
 
   const rows = React.useMemo(
     () => deriveRows(stream.progressEvents, stream.agentEvents),

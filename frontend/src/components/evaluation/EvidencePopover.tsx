@@ -40,9 +40,14 @@ export function EvidencePopover({ label, score, evidence, derivation, onExpand, 
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
-        <div onMouseEnter={openWithDelay} onMouseLeave={closeNow} className="cursor-pointer">
+        <button
+          type="button"
+          onMouseEnter={openWithDelay}
+          onMouseLeave={closeNow}
+          className="block w-full cursor-pointer border-0 bg-transparent p-0 text-left"
+        >
           {children}
-        </div>
+        </button>
       </PopoverTrigger>
       <PopoverContent onMouseEnter={() => window.clearTimeout(timeoutRef.current)} onMouseLeave={closeNow}>
         <div className="flex items-center justify-between gap-s2">

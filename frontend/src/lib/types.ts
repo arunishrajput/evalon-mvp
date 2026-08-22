@@ -158,13 +158,22 @@ export interface CriterionScore {
   top_evidence: [string, string] | string[];
 }
 
-// One row of `report.agent_results`
+// One item of an agent's full evidence list (backend/app/agents/base.py::EvidenceItem)
+export interface EvidenceItem {
+  finding: string;
+  impact: string;
+  file_ref: string | null;
+}
+
+// One row of `report.agent_results` (app/scoring/report_generator.py::_build_agent_results +
+// app/scoring/aggregator.py::agent_report_entry — note the key is `score_raw`, not `score`,
+// and `evidence` is the full EvidenceItem list, not just the top-2 strings)
 export interface ReportAgentResult {
   agent_id: string;
   criterion: string;
-  evidence: string[];
+  evidence: EvidenceItem[];
   derivation: "ai" | "fallback";
-  score: number | null;
+  score_raw: number | null;
   confidence: number | null;
   top_evidence: string[];
   strengths: string[];
