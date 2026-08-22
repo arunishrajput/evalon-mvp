@@ -12,6 +12,7 @@ class Settings(BaseSettings):
 
     environment: str = "development"
     log_level: str = "INFO"
+    debug: bool = True
 
     ollama_base_url: str = "http://host.docker.internal:11434"
     embed_coexist: bool = True

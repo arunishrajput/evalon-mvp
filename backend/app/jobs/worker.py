@@ -1,20 +1,20 @@
-"""ARQ worker entrypoint. Real pipeline tasks are registered in Phase 5+."""
+"""ARQ worker entrypoint. `functions` grows as pipeline phases land."""
 
 from arq.connections import RedisSettings
 
 from app.config import get_settings
+from app.jobs.tasks import demo_progress_job
 
 settings = get_settings()
 
 
-# TODO(evalon): replace with real pipeline task functions (Phase 5 — event bus + SSE + ARQ).
-async def _noop(ctx: dict) -> None:
-    """Placeholder task so the worker process has a registered function to run."""
-
-
 class WorkerSettings:
-    """ARQ worker configuration. `functions` grows as pipeline phases land."""
+    """ARQ worker configuration per `02-ARCHITECTURE.md` §7."""
 
-    functions = [_noop]
+    functions = [demo_progress_job]
     redis_settings = RedisSettings.from_dsn(settings.redis_url)
     max_jobs = 3
+    job_timeout = 900
+    retry_jobs = True
+    max_tries = 3
+    keep_result = 3600

@@ -17,7 +17,7 @@ Statuses: `TODO` · `IN PROGRESS` · `DONE` · `BLOCKED` · `CUT`
 | 2 | Data layer + seed | DONE | `demo-safe-2` | 2026-08-22 |
 | 3 | Model queue + LLM provider | DONE | `demo-safe-3` | 2026-08-22 |
 | 4 | Auth + hackathons + criteria | DONE | `demo-safe-4` | 2026-08-22 |
-| 5 | Event bus + SSE + ARQ | TODO | | |
+| 5 | Event bus + SSE + ARQ | DONE | `demo-safe-5` | 2026-08-22 |
 | 6 | Submissions + ingestion | TODO | | |
 | 7 | Static analysis + RepoContext | TODO | | |
 | 8 | Agents + graph + resilience | TODO | | |
@@ -36,9 +36,9 @@ Statuses: `TODO` · `IN PROGRESS` · `DONE` · `BLOCKED` · `CUT`
 
 ## §2 — Current phase
 
-**Phase:** *(none in progress — Phase 4 complete, Phase 5 next)*
+**Phase:** *(none in progress — Phase 5 complete, Phase 6 next)*
 **Started:** —
-**Elapsed clock:** H9
+**Elapsed clock:** H10.5
 
 ### Resume notes
 *Filled only if a phase was interrupted mid-way. Say exactly: what is finished, what is half-done, which file was open, what the next step is. Delete when the phase completes.*
@@ -101,6 +101,12 @@ Statuses: `TODO` · `IN PROGRESS` · `DONE` · `BLOCKED` · `CUT`
 - [x] Manual curl walk of every endpoint not covered above: `PATCH /hackathons/{id}` (title + settings), `DELETE /hackathons/{id}` (204, then GET→404 confirms cascade), `GET /hackathons` and `GET /admin/hackathons` pagination envelopes, `GET .../participants` with nested user
 - [x] Error-shape guarantee verified against FastAPI's own defaults, not just our raises: malformed body → `{"detail":"Invalid request data.","error_code":"validation_error"}` (422), unknown route → `{"detail":"Not Found","error_code":"http_error"}` (404), wrong method → `{"detail":"Method Not Allowed","error_code":"http_error"}` (405)
 - [x] Seed data integrity re-checked after every manual/smoke run (`users=4, hackathons=1, criteria=3, hackathon_participants=3`, unchanged) — proves the rollback-per-test fixture and manual cleanup never touched seeded rows
+- [x] `docker compose exec backend pytest tests/test_core/test_events.py -v` — 4/4 green: monotonic `seq` per channel, replay-before-subscribe delivers the full backlog in order, LTRIM caps the buffer at 200 (oldest surviving `seq=51` after 250 publishes), a late subscriber gets the buffered event then a genuinely live one with no duplication
+- [x] `docker compose exec backend pytest -v` (full suite, Phase 3–5) — 24/24 green
+- [x] Literal gate curl dance: `curl -N .../dev/stream/testchannel` (terminal 1, connected first) received `POST .../dev/emit/testchannel -d '{"type":"progress","pct":40}'` (terminal 2) live, `id: 1` / `event: progress`; reconnecting terminal 1 *after* the emit replayed the same buffered event from the top — the mid-demo-refresh property the phase exists to prove
+- [x] ARQ end-to-end: `POST /api/v1/dev/trigger/{channel}` enqueued `demo_progress_job`; worker log showed it picked up and finished in ~3s; a stream connected to that channel received all 3 `progress` events (`cloning`→`analyzing`→`aggregating`, seq 1-3) — worker → Redis → API → browser, no shared process
+- [x] Real SSE auth path (`GET /submissions/{id}/status?token=`): missing token → `HTTP 200` with `event: error` / `"Missing authentication token."` in the body (never a bare 401 `EventSource` can't read); valid JWT (seeded admin login) on channel `evalon:progress:test-sub-1` → event delivered correctly
+- [x] `settings.debug` guard verified directly: `_require_debug` raises `HTTPException(404)` when `debug=False`, passes through when `debug=True` — the dev router's protection actually works, not just wired
 
 ---
 
@@ -108,7 +114,7 @@ Statuses: `TODO` · `IN PROGRESS` · `DONE` · `BLOCKED` · `CUT`
 
 *Anything half-done, every `TODO(evalon)`, every cut. **Each entry needs a matching `FUTURE_SCOPE.md` line in the same commit.***
 
-- [ ] `backend/app/jobs/worker.py` has a placeholder `_noop` ARQ task (`TODO(evalon):`) so the worker container has something to run before Phase 5 registers real tasks. See `FUTURE_SCOPE.md`.
+- [ ] `backend/app/jobs/tasks.py` has a dev-only `demo_progress_job` (`TODO(evalon):`), triggered only via `POST /api/v1/dev/trigger/{channel}`, proving the SSE transport before any real pipeline producer exists. Phase 6+ registers the real jobs and this one is deleted. See `FUTURE_SCOPE.md`.
 - [ ] `frontend/` is a bare Next.js 14 App Router skeleton (one placeholder page, no styling/design system) — just enough to build and serve. Phase 10 owns the real shell.
 - [ ] Old, unrelated Docker state on this dev machine (`evalon_nginx`, `evalon_ollama` containers; pre-`evalon-mvp` volumes dated 2026-08-08/08-13) was left in place, not cleaned up — operator's call whether to `docker rm`/`docker volume rm` it manually.
 
@@ -141,6 +147,11 @@ Statuses: `TODO` · `IN PROGRESS` · `DONE` · `BLOCKED` · `CUT`
 | 4 | No `from __future__ import annotations` in `app/api/v1/auth.py` (present in every other new module) | Reproduced and root-caused a real crash: combined with slowapi's `@limiter.limit()` decorator, postponed annotation evaluation made FastAPI misclassify `UserCreate`/`UserLogin` as **query** parameters instead of the request body (`PydanticUserError: TypeAdapter[...ForwardRef('UserCreate')...Query...] is not fully defined`) — OpenAPI generation crashed with a 500. Fixed by dropping the import in just this one file; documented inline since it's non-obvious and would look like an accidental omission otherwise. |
 | 4 | Test isolation uses a dedicated `NullPool`-backed engine (`tests/conftest.py`), not the app's module-level `engine` from `app/database.py` | There's no separate test database in this stack, so tests run against the same Postgres as dev/seed data, isolated per-test via a rolled-back transaction (`join_transaction_mode="create_savepoint"`). The app's real engine uses a pooled connection class; pytest-asyncio gives every test function its own event loop, and a pooled asyncpg connection handed from one test's (closed) loop to the next test's loop crashes with `RuntimeError: ... attached to a different loop`. A `NullPool` test-only engine never keeps a connection alive across a checkout boundary, so this can't happen — the app's real engine and its pool settings are untouched. |
 | 4 | `session.refresh(hackathon)` (whole-object refresh, not `attribute_names=["criteria"]`) after every `UPDATE` that touches a hackathon | Reproduced a second real crash: `hackathons.updated_at` has `onupdate=text("now()")`, a server-side value the client doesn't know post-flush. SQLAlchemy marks just that attribute expired after an UPDATE (independent of `expire_on_commit`); refreshing only `criteria` left `updated_at` expired, and Pydantic's synchronous `model_validate` attribute access crashed with `MissingGreenlet` trying to lazy-load it outside an async context. A full refresh reloads every expired/configured attribute (including the `selectin`-loaded `criteria`) in one awaited call. |
+| 5 | Added `debug: bool = True` to `Settings` (plus `DEBUG=true` in `.env`/`.env.example`), beyond Phase 5's literal Scope file list | The build plan says the dev emitter is "guarded by `settings.DEBUG`" but no such field existed yet (nothing before Phase 5 needed a debug/production distinction). Defaulting `True` keeps the dev routes usable out of the box on this dev-only demo stack; `.env.example` documents that a real deployment should set it `false`. |
+| 5 | `POST /dev/emit/{channel}` reads the body via `Request.json()` instead of a Pydantic/`dict`-typed parameter | The phase's own verification gate calls it with plain `curl -d '{"type":"progress","pct":40}'` — no `Content-Type: application/json` header. FastAPI's body parsing for a typed (`dict`/Pydantic) parameter 422s without that header even though the bytes are valid JSON; `Request.json()` calls `json.loads(await self.body())` directly and doesn't care about the header, matching the gate's literal command instead of requiring an undocumented header. |
+| 5 | `EventBus.publish_event` injects `seq` and an ISO `timestamp` into every event's `data`, not just `progress` (the only type the architecture doc's example JSON shows them on) | The doc's prose says "every event carries a monotonic `seq` and an ISO timestamp" as a bus-level guarantee, and dedup-on-reconnect (the reason `seq` exists at all) applies equally to `completed`/`degraded`/`error` — an SSE client reconnecting mid-terminal-event needs the same protection. Implemented once in the bus rather than requiring every future producer to remember to add it. |
+| 5 | `EventBus.subscribe` subscribes to Redis pub/sub *before* reading the replay list, then dedupes live messages against the replay's last `seq` | Reading the list first and subscribing after leaves a gap where an event published in between is lost entirely (never in the list snapshot, never delivered live since the subscription started after it was published). Subscribing first means that gap event arrives twice — once via replay, once live — and `seq` dedup on the consumer side (also needed for reconnects) already collapses it for free. |
+| 5 | `demo_progress_job` publishes exactly three `progress` events and no terminal event | The phase text says "publishes three progress events" literally, and it's a transport proof, not a real pipeline — there's no `completed` state for a channel that doesn't correspond to a real submission. The SSE endpoint still closes correctly on genuine terminal events (verified separately); this job just doesn't produce one, so a stream connected to it stays open until the client disconnects or the 15s heartbeat cycle continues indefinitely, which is correct for a manual test aid. |
 
 ---
 
@@ -282,6 +293,21 @@ Also ran `make db-reset` and confirmed the `public` schema was dropped/recreated
 **Debt:** none new — no `TODO(evalon):` placeholders introduced this phase, so no `FUTURE_SCOPE.md` entry needed. Refresh-token rotation was already logged as cut in Phase 0/1's `FUTURE_SCOPE.md`; this phase just implements the one-long-lived-token design it describes.
 
 **Next session must know:** Phase 5 (event bus + SSE + ARQ) can now build on real auth — `decode_token_from_query()` in `app/core/security.py` is already staged for SSE's `?token=` auth pattern per the architecture doc, don't reinvent it. `require_hackathon_owner` treats *any* `admin`-role user as authorized on *any* hackathon (not just their own) — intentional per §6, keep this in mind if Phase 13's admin dashboard needs a stricter per-hackathon staff concept later. The `backend/tests/` directory is baked into the image at build time (same as `backend/app/`) — editing test files requires `docker compose up -d --build backend worker` before `make test` sees them, exactly like app code (Phase 2's note about `alembic/`/`app/` applies equally to `tests/`).
+
+---
+
+### Phase 5 — Event bus + SSE + ARQ
+**Completed:** 2026-08-22 · **Clock:** H10.5 · **Tag:** `demo-safe-5`
+
+**Built:** `app/core/events.py` — `EventBus` (Redis-backed `publish_event`/`subscribe`: RPUSH + LTRIM 200 + EXPIRE 2h + PUBLISH, monotonic per-channel `seq` and ISO timestamp injected into every event's `data`, replay-list-then-pub/sub with `seq`-based dedup so a gap between the two never loses an event). `app/jobs/queue.py` (API-side ARQ pool + `enqueue_demo_progress`). `app/jobs/tasks.py` — `demo_progress_job`, a dev-only job publishing three `progress` events, replacing the Phase 1 `_noop` placeholder. `app/jobs/worker.py` — registers the real job and fills in the `WorkerSettings` the build plan specifies (`job_timeout=900, retry_jobs=True, max_tries=3, keep_result=3600`). `app/api/v1/stream.py` — the real `GET /submissions/{id}/status?token=` SSE endpoint (`decode_token_from_query`, in-body auth rejection, `: ping` heartbeat every 15s, closes on `completed`/`degraded`/`failed`) plus the shared `sse_event_stream`/`format_sse` helpers. `app/api/v1/dev.py` — `POST /dev/emit/{channel}`, `GET /dev/stream/{channel}` (unauthenticated), `POST /dev/trigger/{channel}` (enqueues the ARQ job), all guarded by a new `settings.debug` (defaults `True`). Wired both routers into `main.py`. `backend/tests/test_core/test_events.py` (4 tests, fakeredis-backed, including a genuine async pub/sub late-subscriber test).
+
+**Verified:** every gate command run with real output — see §4 for the full list. Highlights: `pytest tests/test_core/test_events.py -v` 4/4 green; full suite 24/24 green; the literal gate curl dance (`dev/stream` connected first, `dev/emit` fired from a second terminal, delivered live, then a *reconnect* replayed the same event from the top — the property that makes a mid-demo refresh safe); the ARQ job proven end to end (`dev/trigger` → worker log shows pickup/finish → all 3 `progress` events arrived on the SSE stream, worker and API never sharing a process); the real auth-gated endpoint rejecting a missing token as `HTTP 200` + `event: error` in the body (never a bare 401) and accepting a real seeded-admin JWT on the real `evalon:progress:{id}` channel naming; the `settings.debug` guard checked directly (404 when off, passes when on).
+
+**Deviated:** Added `settings.debug` (not in Phase 5's literal Scope) since the build plan requires a debug guard that didn't yet exist. Changed the dev emit endpoint's body parsing from a typed parameter to raw `Request.json()` after the literal gate curl command (no `Content-Type` header) 422'd against FastAPI's normal typed-body parsing — root-caused and fixed, not worked around. Standardized `seq`/`timestamp` injection across every event type, not just `progress`, since the dedup property they exist for applies equally to terminal events. All four logged in §6 with reasoning.
+
+**Debt:** `demo_progress_job` is intentionally dev-only (`TODO(evalon):` marked, `FUTURE_SCOPE.md` updated) — Phase 6+ replaces it with the real `ingest_repository`/`run_evaluation_pipeline` jobs and it goes away then, same lifecycle the old `_noop` placeholder had.
+
+**Next session must know:** Phase 6 (submissions + ingestion) is the first real producer on this transport — it should publish onto `evalon:progress:{submission_id}` using `get_event_bus().publish_event(...)` directly (no new bus needed) and must follow the idempotency guard from `02-ARCHITECTURE.md` §7 (check `submission.status` first, return early if already progressed) before writing anything, since ARQ retries are on. The real SSE endpoint in `stream.py` does **not** check that a submission exists or that the caller owns it — Phase 6 should decide whether to add that check there once submissions are real (currently just proves the transport, per this phase's explicit "nothing depends on a repository existing" constraint). `app/core/events.py`'s `get_event_bus()` opens its own Redis connection (same `@lru_cache` singleton pattern as `model_queue.py`'s `get_model_queue_manager()`) — don't construct `EventBus` directly outside tests.
 
 ---
 

@@ -14,4 +14,4 @@ Deferred features and cut components, with reasons. Per `CLAUDE.md` §10 rule 7,
 
 ## Placeholder logic (`TODO(evalon):` in code)
 
-- **`backend/app/jobs/worker.py` — `_noop` task** — ARQ's `WorkerSettings` needs at least one registered function to start cleanly under `python -m arq`. A no-op placeholder keeps the `worker` container up (not crash-looping) from Phase 1 onward, until Phase 5 (event bus + SSE + ARQ) registers the real ingestion/analysis/evaluation task functions and this placeholder is deleted.
+- **`backend/app/jobs/tasks.py` — `demo_progress_job`** — Phase 5 (event bus + SSE + ARQ) built the transport before any real producer exists, per the build plan's own reasoning ("SSE built alongside its first consumer gets built three times"). This job publishes three canned `progress` events on a caller-supplied channel to prove worker → Redis → API → browser end to end, triggered only via the dev-only `POST /api/v1/dev/trigger/{channel}`. It replaces the earlier `_noop` placeholder (resolved this phase) and will itself be replaced by the real pipeline jobs (`ingest_repository`, `run_evaluation_pipeline`, ...) in Phase 6+.
