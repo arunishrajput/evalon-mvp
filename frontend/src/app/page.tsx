@@ -22,12 +22,15 @@ export default function Home() {
 
           <div className="mt-s6 flex items-center justify-center gap-s3">
             {user ? (
-              <p className="font-data text-[11px] font-medium uppercase tracking-[0.14em] text-txt-mid">
-                Signed in as {user.role} ·{" "}
-                {user.role === "admin"
-                  ? "Hackathon management arrives in Phase 13."
-                  : "Submission flow arrives in Phase 11."}
-              </p>
+              user.role === "admin" ? (
+                <p className="font-data text-[11px] font-medium uppercase tracking-[0.14em] text-txt-mid">
+                  Signed in as admin · Hackathon management arrives in Phase 13.
+                </p>
+              ) : (
+                <Button asChild>
+                  <Link href="/participant/hackathons">Browse hackathons</Link>
+                </Button>
+              )
             ) : (
               <>
                 <Button asChild>

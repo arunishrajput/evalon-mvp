@@ -141,3 +141,20 @@ body {
   outline: 2px solid var(--signal);
   outline-offset: 2px;
 }
+
+/* ProgressStream: each stage commit rises 4px + fades, 160ms — Motion table §8.
+   Sequential completions stagger by 60ms via the caller's inline animation-delay. */
+@keyframes evalon-stage-commit {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.evalon-stage-commit {
+  animation: evalon-stage-commit 160ms var(--ease) both;
+}

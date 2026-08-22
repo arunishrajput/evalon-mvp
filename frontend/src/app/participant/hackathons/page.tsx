@@ -1,0 +1,93 @@
+"use client";
+
+import * as React from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { AppShell } from "@/components/layout/AppShell";
+import { EmptyState } from "@/components/degradation/EmptyState";
+import { api, ApiError } from "@/lib/api";
+import { useAuthStore } from "@/store/auth";
+import { useAuthHydrated } from "@/store/useAuthHydrated";
+import type { Hackathon, HackathonStatus, PaginatedResponse } from "@/lib/types";
+
+const STATUS_COPY: Record<HackathonStatus, { label: string; action: string | null }> = {
+  draft: { label: "Not open yet", action: null },
+  active: { label: "Open for submissions", action: "Submit repository" },
+  evaluating: { label: "Evaluation in progress", action: null },
+  finalized: { label: "Finalized", action: null },
+};
+
+function HackathonCard({ hackathon }: { hackathon: Hackathon }) {
+  const copy = STATUS_COPY[hackathon.status];
+  return (
+    <li className="flex items-center justify-between gap-s4 rounded-card border border-rule bg-ink-50 px-s4 py-s4">
+      <div>
+        <p className="font-prose text-[15px] font-medium text-txt-hi">{hackathon.title}</p>
+        {hackathon.description && (
+          <p className="mt-s1 max-w-[52ch] font-prose text-[13px] leading-[1.5] text-txt-mid">{hackathon.description}</p>
+        )}
+        <p className="mt-s2 font-data text-[11px] font-medium uppercase tracking-[0.14em] text-txt-lo">{copy.label}</p>
+      </div>
+      {copy.action && (
+        <Link
+          href={`/participant/submit/${hackathon.id}`}
+          className="shrink-0 rounded-card bg-signal px-s4 py-s2 font-prose text-[13px] font-medium text-txt-inv hover:bg-signal-dim"
+        >
+          {copy.action}
+        </Link>
+      )}
+    </li>
+  );
+}
+
+export default function ParticipantHackathonsPage() {
+  const router = useRouter();
+  const hasHydrated = useAuthHydrated();
+  const token = useAuthStore((state) => state.token);
+  const [hackathons, setHackathons] = React.useState<Hackathon[] | null>(null);
+  const [error, setError] = React.useState<string | null>(null);
+
+  React.useEffect(() => {
+    if (!hasHydrated) return;
+    if (!token) {
+      router.replace("/auth/login");
+      return;
+    }
+    api
+      .get<PaginatedResponse<Hackathon>>("/api/v1/hackathons")
+      .then((response) => setHackathons(response.items))
+      .catch((err) => setError(err instanceof ApiError ? err.message : "Something went wrong. Try again."));
+  }, [hasHydrated, token, router]);
+
+  return (
+    <AppShell>
+      <main className="mx-auto max-w-[720px] px-s5 py-s8">
+        <h1 className="font-prose text-[24px] font-semibold leading-[1.3] text-txt-hi">Hackathons</h1>
+
+        {error && (
+          <div className="mt-s5">
+            <EmptyState title="Couldn't load hackathons" message={error} tone="fail" />
+          </div>
+        )}
+
+        {!error && hackathons === null && (
+          <p className="mt-s5 font-data text-[11px] font-medium uppercase tracking-[0.14em] text-txt-lo">Loading…</p>
+        )}
+
+        {!error && hackathons !== null && hackathons.length === 0 && (
+          <div className="mt-s5">
+            <EmptyState title="No hackathons yet" message="Check back once an organizer opens one for submissions." />
+          </div>
+        )}
+
+        {!error && hackathons !== null && hackathons.length > 0 && (
+          <ul className="mt-s5 flex flex-col gap-s3">
+            {hackathons.map((hackathon) => (
+              <HackathonCard key={hackathon.id} hackathon={hackathon} />
+            ))}
+          </ul>
+        )}
+      </main>
+    </AppShell>
+  );
+}

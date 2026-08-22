@@ -287,6 +287,46 @@ export interface Dashboard {
   top5_preview: Top5PreviewEntry[];
 }
 
+// ── SSE progress events (backend/app/core/events.py, app/jobs/tasks.py, ──
+// app/orchestration/nodes.py — the wire contract `useEvaluationStream` consumes) ─
+
+export interface ProgressEventData {
+  stage: string;
+  message: string;
+  progress_pct: number;
+  degraded: boolean;
+  seq: number;
+  timestamp: string;
+}
+
+export interface AgentCompleteEventData {
+  agent_id: string;
+  score: number | null;
+  abstained: boolean;
+  seq: number;
+  timestamp: string;
+}
+
+export type TerminalEventType = "completed" | "degraded" | "failed";
+
+export interface TerminalEventData {
+  final_score: number | null;
+  degraded: boolean;
+  message: string;
+  seq: number;
+  timestamp: string;
+}
+
+// `stage`/`recoverable` are present on a stage failure (`app/jobs/tasks.py::_fail`)
+// but absent on an auth rejection (`app/api/v1/stream.py`, which only sends `message`+`seq`).
+export interface StreamErrorEventData {
+  message: string;
+  stage?: string;
+  recoverable?: boolean;
+  seq: number;
+  timestamp?: string;
+}
+
 // ── Shared envelope (backend/app/schemas/common.py) ──────────────────────
 
 export interface PaginatedResponse<T> {
