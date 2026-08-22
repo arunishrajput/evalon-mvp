@@ -88,13 +88,36 @@ class FakeLLMProvider:
     async def generate(
         self, prompt: str, system: str = "", json_mode: bool = True, timeout: float = 90
     ) -> str:
+        """Return canned JSON valid against all three Phase 8 agent schemas at once.
+
+        Every agent's `_parse_result` reads only the keys it needs, so one
+        superset shape (common `AgentResult` fields plus `repo_understanding`'s
+        extra structured fields) works for every caller without knowing which
+        agent is asking.
+        """
         logger.warning("fake_llm_provider_used", method="generate")
         digest = hashlib.sha256((system + prompt).encode()).hexdigest()
         return json.dumps(
             {
-                "score": int(digest[:2], 16) % 101,
-                "summary": f"Deterministic fixture response ({digest[:8]}).",
-                "evidence": [f"fixture-evidence-{digest[:8]}"],
+                "score_raw": int(digest[:2], 16) % 101,
+                "confidence": round((int(digest[2:4], 16) % 100) / 100, 2),
+                "evidence": [
+                    {"finding": f"Deterministic fixture finding A ({digest[:8]}).", "impact": "Fixture impact.", "file_ref": None},
+                    {"finding": f"Deterministic fixture finding B ({digest[8:16]}).", "impact": "Fixture impact.", "file_ref": None},
+                ],
+                "top_evidence": [
+                    f"Deterministic fixture finding A ({digest[:8]}).",
+                    f"Deterministic fixture finding B ({digest[8:16]}).",
+                ],
+                "strengths": [f"Fixture strength ({digest[16:20]})."],
+                "weaknesses": [f"Fixture weakness ({digest[20:24]})."],
+                "reasoning": f"Deterministic fixture reasoning ({digest[:8]}).",
+                "project_goals": "Fixture project goals — not a real evaluation.",
+                "target_audience": "Fixture target audience.",
+                "technical_approach": "Fixture technical approach.",
+                "architecture_pattern": "Fixture architecture pattern.",
+                "key_technologies": ["FixtureTech"],
+                "demo_maturity": "demo-ready",
             }
         )
 

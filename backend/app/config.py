@@ -51,6 +51,9 @@ class Settings(BaseSettings):
     max_sample_lines: int = 500
     prompt_budget_tokens: int = 2048
 
+    agent_timeout_seconds: float = 90.0
+    model_lock_timeout_seconds: float = 300.0
+
     @property
     def cors_origins_list(self) -> list[str]:
         """Split the comma-separated CORS_ORIGINS env value into a list."""

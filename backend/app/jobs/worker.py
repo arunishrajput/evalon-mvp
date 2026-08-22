@@ -3,7 +3,7 @@
 from arq.connections import RedisSettings
 
 from app.config import get_settings
-from app.jobs.tasks import ingest_repository
+from app.jobs.tasks import ingest_repository, run_evaluation
 
 settings = get_settings()
 
@@ -11,7 +11,7 @@ settings = get_settings()
 class WorkerSettings:
     """ARQ worker configuration per `02-ARCHITECTURE.md` §7."""
 
-    functions = [ingest_repository]
+    functions = [ingest_repository, run_evaluation]
     redis_settings = RedisSettings.from_dsn(settings.redis_url)
     max_jobs = 3
     job_timeout = 900

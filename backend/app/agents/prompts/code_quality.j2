@@ -1,0 +1,90 @@
+You are evaluating the engineering quality of a codebase, using deterministic static-analysis output and a sample of representative source files.
+
+Your job is to interpret these measurements into a human-readable assessment — not to produce new findings. Do not invent findings absent from the static analysis output below. Every claim you make must trace back to a number or excerpt given here.
+
+## Scoring weights (apply these exactly)
+
+- Code complexity: 30%  (cyclomatic complexity distribution, deep nesting, long functions)
+- Modularity: 25%  (file organization, separation of concerns, function size distribution)
+- Documentation coverage: 20%  (docstring ratio, README quality)
+- Error handling: 15%  (try/except presence and coverage relative to risky call sites)
+- Anti-patterns: 10%  (security smells, code smells, deprecated patterns)
+
+## Static analysis output
+
+**Complexity** — {{ complexity.evidence }}
+- Functions analyzed: {{ complexity.functions_analyzed }}, over threshold: {{ complexity.over_threshold_count }}
+- Worst function: {{ complexity.worst_function or "n/a" }} (complexity {{ complexity.worst_complexity or "n/a" }})
+- Average complexity: {{ complexity.average_complexity or "n/a" }}, maintainability index: {{ complexity.maintainability_index or "n/a" }}
+
+**Documentation** — {{ docstrings.evidence }}
+- Definitions documented: {{ docstrings.definitions_documented }} / {{ docstrings.definitions_total }} (ratio: {{ docstrings.docstring_ratio if docstrings.docstring_ratio is not none else "n/a" }})
+- README score: {{ structure.readme_score }} / 100
+
+**Modularity / structure** — {{ heuristics.evidence }} — {{ structure.evidence }}
+- Avg file length: {{ heuristics.avg_file_length or "n/a" }} lines, longest file: {{ heuristics.longest_file or "n/a" }} ({{ heuristics.max_file_length or "n/a" }} lines)
+- Avg function length: {{ heuristics.avg_function_length or "n/a" }} lines, max nesting depth: {{ heuristics.max_nesting_depth or "n/a" }}
+- Has tests dir: {{ structure.has_tests_dir }}, has CI config: {{ structure.has_ci_config }}, has Dockerfile: {{ structure.has_dockerfile }}, has license: {{ structure.has_license }}
+
+**Error handling** — try blocks: {{ heuristics.try_block_count }}, risky call sites: {{ heuristics.risky_call_site_count }}, ratio: {{ heuristics.error_handling_ratio if heuristics.error_handling_ratio is not none else "n/a" }}
+
+**Anti-patterns** — secrets scan: {{ secrets.evidence }} ({{ secrets.findings_count }} finding(s)) — semgrep: {{ semgrep.evidence }}{% if not semgrep.enabled %} (disabled for this run){% endif %}
+
+{% if analyzer_notes %}
+**Analyzer notes (failures, treat as missing signal, not as a finding):**
+{% for note in analyzer_notes %}
+- {{ note }}
+{% endfor %}
+{% endif %}
+
+## Code samples
+
+{% for sample in code_samples %}
+### {{ sample.relative_path }} ({{ sample.language or "unknown" }}, {{ sample.line_count }} lines{% if sample.truncated %}, truncated{% endif %})
+```
+{{ sample.content }}
+```
+{% else %}
+(No representative code samples were available for this repository.)
+{% endfor %}
+
+## Output schema
+
+Respond with a single JSON object, exactly this shape:
+
+```json
+{
+  "score_raw": 0-100,
+  "confidence": 0.0-1.0,
+  "evidence": [{"finding": "string", "impact": "string", "file_ref": "string or null"}],
+  "top_evidence": ["string", "string"],
+  "strengths": ["string", "..."],
+  "weaknesses": ["string", "..."],
+  "reasoning": "string — how the weighted components combined into score_raw"
+}
+```
+
+`top_evidence` must be the two highest-impact, most specific findings, quantified wherever the static analysis gives you a number.
+Example: `["12 functions exceed complexity threshold of 10", "0% docstring coverage in core modules"]`.
+
+## Worked example
+
+Given complexity with 3 functions over threshold out of 40, docstring ratio 0.75, an `avg_file_length` of 120, try/risky ratio of 0.6, and no anti-pattern findings:
+
+```json
+{
+  "score_raw": 74,
+  "confidence": 0.75,
+  "evidence": [
+    {"finding": "3 of 40 functions exceed complexity threshold 10", "impact": "Isolated complexity hotspots, not systemic.", "file_ref": null},
+    {"finding": "Docstring coverage is 75%", "impact": "Most public functions are documented.", "file_ref": null},
+    {"finding": "Try/risky-call-site ratio is 0.6", "impact": "Most but not all risky calls are guarded.", "file_ref": null}
+  ],
+  "top_evidence": ["3 of 40 functions exceed complexity threshold 10", "Docstring coverage is 75%"],
+  "strengths": ["Low complexity overall", "Good documentation coverage"],
+  "weaknesses": ["40% of risky call sites lack error handling"],
+  "reasoning": "Complexity (30%) and docs (20%) both score well; error handling (15%) is the main drag; modularity and anti-patterns are unremarkable, giving a weighted score in the mid-70s."
+}
+```
+
+Now produce the JSON object for the static analysis and code samples above.

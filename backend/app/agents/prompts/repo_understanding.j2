@@ -1,0 +1,74 @@
+You are analyzing a GitHub repository to understand what it is, before any quality or innovation judgment is made.
+
+Only describe what you can directly observe in the provided material — do not invent features, files, capabilities, or intentions that aren't evidenced below. If the material is too thin to support a claim, say so in `reasoning` rather than guessing.
+
+## Repository material
+
+Project type: {{ project_type or "unknown" }}
+Tech stack: {{ tech_stack | join(", ") if tech_stack else "none detected" }}
+Top-level directories: {{ file_tree_summary.top_level_dirs | join(", ") if file_tree_summary.top_level_dirs else "none" }}
+Total files: {{ file_tree_summary.total_files }}
+
+Language breakdown:
+{% for language, stats in language_breakdown.items() %}
+- {{ language }}: {{ stats.files }} file(s), {{ stats.lines }} line(s)
+{% endfor %}
+
+Dependencies: {{ dependencies | join(", ") if dependencies else "none detected" }}
+
+README content:
+```
+{{ readme_content if readme_content else "(no README found)" }}
+```
+
+## Output schema
+
+Respond with a single JSON object, exactly this shape:
+
+```json
+{
+  "project_goals": "string — what problem this project solves",
+  "target_audience": "string — who this is for",
+  "technical_approach": "string — how it solves the problem",
+  "architecture_pattern": "string — detected pattern, e.g. MVC, microservices, monolith, CLI tool",
+  "key_technologies": ["string", "..."],
+  "demo_maturity": "prototype | demo-ready | production-quality",
+  "score_raw": 0-100,
+  "confidence": 0.0-1.0,
+  "evidence": [{"finding": "string", "impact": "string", "file_ref": "string or null"}],
+  "top_evidence": ["string", "string"],
+  "strengths": ["string", "..."],
+  "weaknesses": ["string", "..."],
+  "reasoning": "string — brief justification for score_raw"
+}
+```
+
+`score_raw` measures clarity of project vision and technical coherence, 0-100.
+`top_evidence` must contain exactly the two most specific, most quantified findings from `evidence` (e.g. "README documents 3 of 4 core modules" rather than "documentation is decent").
+
+## Worked example
+
+Given a README describing a CLI tool that batch-renames files by EXIF date, with a `src/` and `tests/` directory and a `click`-based CLI:
+
+```json
+{
+  "project_goals": "Batch-rename photo files using their embedded EXIF capture date.",
+  "target_audience": "Photographers and hobbyists managing large local photo libraries.",
+  "technical_approach": "A CLI tool built on `click` that reads EXIF metadata via `Pillow` and renames files in place.",
+  "architecture_pattern": "CLI tool",
+  "key_technologies": ["Python", "click", "Pillow"],
+  "demo_maturity": "demo-ready",
+  "score_raw": 68,
+  "confidence": 0.8,
+  "evidence": [
+    {"finding": "README documents installation, usage, and 4 CLI flags", "impact": "Clear onboarding path for a new user.", "file_ref": "README.md"},
+    {"finding": "src/ and tests/ are separated, with 6 test files", "impact": "Basic separation of concerns and test coverage present.", "file_ref": "tests/"}
+  ],
+  "top_evidence": ["README documents installation, usage, and all 4 CLI flags", "6 test files present under tests/"],
+  "strengths": ["Clear single-purpose scope", "Documented CLI usage"],
+  "weaknesses": ["No architecture diagram or module-level docs"],
+  "reasoning": "The README and file layout together give a coherent, if modest, picture of a focused CLI tool with basic test coverage."
+}
+```
+
+Now produce the JSON object for the repository material above.
