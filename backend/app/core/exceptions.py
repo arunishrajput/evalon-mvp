@@ -108,3 +108,51 @@ class EvaluationFailedError(EvalonError):
 
     default_message = "Evaluation failed unexpectedly. The team has been notified."
     error_code = "evaluation_failed"
+
+
+class InvalidRepositoryUrlError(EvalonError):
+    """Raised when a submitted URL isn't shaped like a GitHub repository URL."""
+
+    default_message = "That doesn't look like a valid GitHub repository URL."
+    error_code = "invalid_repository_url"
+    status_code = 400
+
+
+class RepositoryNotAccessibleError(EvalonError):
+    """Raised when the GitHub existence check finds the repo missing or private."""
+
+    default_message = "That repository is private or doesn't exist."
+    error_code = "repository_not_accessible"
+    status_code = 400
+
+
+class HackathonNotActiveError(EvalonError):
+    """Raised when a submission is attempted against a non-active hackathon."""
+
+    default_message = "This hackathon isn't accepting submissions right now."
+    error_code = "hackathon_not_active"
+    status_code = 400
+
+
+class NotJoinedError(EvalonError):
+    """Raised when a user tries to submit without having joined the hackathon."""
+
+    default_message = "Join this hackathon before submitting."
+    error_code = "not_joined"
+    status_code = 403
+
+
+class AlreadySubmittedError(EvalonError):
+    """Raised when a user already has a non-failed submission for this hackathon."""
+
+    default_message = "You've already submitted to this hackathon."
+    error_code = "already_submitted"
+    status_code = 409
+
+
+class SubmissionNotDeletableError(EvalonError):
+    """Raised when deletion is attempted on a submission that has reached evaluation."""
+
+    default_message = "This submission can no longer be deleted."
+    error_code = "submission_not_deletable"
+    status_code = 400

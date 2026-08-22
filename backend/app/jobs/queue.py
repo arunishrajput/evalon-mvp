@@ -24,7 +24,7 @@ async def get_arq_pool() -> ArqRedis:
     return _pool
 
 
-async def enqueue_demo_progress(channel: str) -> None:
-    """Enqueue the dev-only `demo_progress_job`, proving worker -> Redis -> API -> browser."""
+async def enqueue_ingest_repository(submission_id: str) -> None:
+    """Enqueue the real `ingest_repository` job for a freshly created submission."""
     pool = await get_arq_pool()
-    await pool.enqueue_job("demo_progress_job", channel)
+    await pool.enqueue_job("ingest_repository", submission_id)

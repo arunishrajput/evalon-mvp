@@ -37,6 +37,12 @@ class Settings(BaseSettings):
 
     health_check_timeout_seconds: float = 2.0
 
+    workspace_root: str = "/workspace/repos"
+    max_repo_files: int = 5000
+    clone_timeout_seconds: int = 120
+    max_binary_file_mb: int = 1
+    github_api_timeout_seconds: float = 5.0
+
     @property
     def cors_origins_list(self) -> list[str]:
         """Split the comma-separated CORS_ORIGINS env value into a list."""

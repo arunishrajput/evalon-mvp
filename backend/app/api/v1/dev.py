@@ -15,7 +15,6 @@ from fastapi.responses import StreamingResponse
 from app.api.v1.stream import SSE_HEADERS, sse_event_stream
 from app.config import Settings, get_settings
 from app.core.events import get_event_bus
-from app.jobs.queue import enqueue_demo_progress
 
 router = APIRouter(prefix="/dev", tags=["dev"])
 
@@ -50,10 +49,3 @@ async def emit_event(channel: str, request: Request) -> dict:
 async def dev_stream(channel: str) -> StreamingResponse:
     """Unauthenticated SSE stream for manual testing (no JWT needed)."""
     return StreamingResponse(sse_event_stream(channel), media_type="text/event-stream", headers=SSE_HEADERS)
-
-
-@router.post("/trigger/{channel}", dependencies=[Depends(_require_debug)])
-async def trigger_demo_job(channel: str) -> dict:
-    """Enqueue the ARQ `demo_progress_job`, proving worker -> Redis -> API -> browser."""
-    await enqueue_demo_progress(channel)
-    return {"enqueued": True, "channel": channel}

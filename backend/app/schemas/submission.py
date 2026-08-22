@@ -1,19 +1,24 @@
-"""Pydantic v2 schema for `submissions`. Read-only listing for Phase 4;
-the create/ingest flow belongs to Phase 6.
-"""
+"""Pydantic v2 schemas for `submissions`: the create payload and the full response."""
 
 from __future__ import annotations
 
 import uuid
 from datetime import datetime
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 
 from app.models.enums import SubmissionStatus
 
 
+class SubmissionCreate(BaseModel):
+    """Payload to submit a repository to a hackathon."""
+
+    hackathon_id: uuid.UUID
+    repo_url: str = Field(min_length=1, max_length=500)
+
+
 class SubmissionResponse(BaseModel):
-    """A submission as returned to hackathon owners/admins."""
+    """A submission as returned to its owner, the hackathon owner, or an admin."""
 
     model_config = ConfigDict(from_attributes=True)
 
@@ -22,7 +27,14 @@ class SubmissionResponse(BaseModel):
     user_id: uuid.UUID
     repo_url: str
     repo_name: str | None
+    repo_description: str | None
+    tech_stack: list[str]
     status: SubmissionStatus
+    error_message: str | None
     degraded: bool
+    degraded_reason: str | None
     attempt: int
     submitted_at: datetime
+    clone_completed_at: datetime | None
+    analysis_completed_at: datetime | None
+    evaluation_completed_at: datetime | None

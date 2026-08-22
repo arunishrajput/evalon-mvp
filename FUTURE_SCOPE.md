@@ -14,4 +14,8 @@ Deferred features and cut components, with reasons. Per `CLAUDE.md` §10 rule 7,
 
 ## Placeholder logic (`TODO(evalon):` in code)
 
-- **`backend/app/jobs/tasks.py` — `demo_progress_job`** — Phase 5 (event bus + SSE + ARQ) built the transport before any real producer exists, per the build plan's own reasoning ("SSE built alongside its first consumer gets built three times"). This job publishes three canned `progress` events on a caller-supplied channel to prove worker → Redis → API → browser end to end, triggered only via the dev-only `POST /api/v1/dev/trigger/{channel}`. It replaces the earlier `_noop` placeholder (resolved this phase) and will itself be replaced by the real pipeline jobs (`ingest_repository`, `run_evaluation_pipeline`, ...) in Phase 6+.
+*(none currently — `demo_progress_job`, the last placeholder, was replaced by the real `ingest_repository` job in Phase 6.)*
+
+## Known gaps (not placeholders, but worth tracking)
+
+- **`GET /submissions/{id}/status` SSE stream has no ownership check** — any authenticated user who knows a submission's ID can watch its progress channel (stage names, tech stack, error messages — never code or evidence). Flagged in Phase 5, deferred again in Phase 6 since `stream.py` isn't in either phase's scope. Worth closing before a real multi-tenant deployment; low-severity for the demo since no code/evaluation content ever flows over this channel.
