@@ -109,6 +109,16 @@ export interface AdminHackathon extends Hackathon {
   submission_count: number;
 }
 
+// ── Participants (backend/app/schemas/participant.py) ────────────────────
+
+export interface Participant {
+  id: string;
+  hackathon_id: string;
+  user_id: string;
+  joined_at: string;
+  user: User;
+}
+
 // ── Submissions (backend/app/schemas/submission.py) ──────────────────────
 
 export interface Submission {
@@ -294,6 +304,46 @@ export interface Dashboard {
   tech_stack_frequency: Record<string, number>;
   avg_score: number;
   top5_preview: Top5PreviewEntry[];
+}
+
+// ── Model queue (backend/app/core/model_queue.py::health_check, ────────────
+// GET /admin/model/status) ───────────────────────────────────────────────
+
+// ── Comparison (backend/app/api/v1/dashboard.py::compare_submissions) ────
+
+export interface CompareCriterionScore {
+  criterion: string;
+  score: number;
+  weight: number;
+  top_evidence: string[];
+}
+
+export interface CompareSubmission {
+  submission_id: string;
+  repo_name: string | null;
+  participant_name: string | null;
+  final_score: number;
+  scores_by_criterion: CompareCriterionScore[];
+  strengths: string[];
+  weaknesses: string[];
+  tech_stack: string[];
+  rank: number | null;
+  percentile: number | null;
+}
+
+export interface CompareResponse {
+  submissions: CompareSubmission[];
+}
+
+export interface ModelStatus {
+  reachable: boolean;
+  models: { inference: string; embedding: string };
+  loaded_models: string[];
+  current: string | null;
+  holder: string | null;
+  queue_depth: number;
+  eta_seconds: number;
+  embed_coexist: boolean;
 }
 
 // ── SSE progress events (backend/app/core/events.py, app/jobs/tasks.py, ──

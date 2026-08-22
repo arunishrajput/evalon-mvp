@@ -8,6 +8,13 @@ export interface ModelQueueIndicatorProps {
   queuedCount?: number;
   /** Used by the `queued` default text: "QUEUED · ~NS". */
   etaSeconds?: number;
+  /**
+   * Renders inline (not fixed bottom-right) with current model, lock holder,
+   * queue depth, and estimated wait laid out as label/value rows — the
+   * dashboard's "bottom right" region, design system §5, so judges can see
+   * the resource-serialization architecture actually working.
+   */
+  expanded?: { currentModel: string | null; holder: string | null; queueDepth: number; etaSeconds: number };
   className?: string;
 }
 
@@ -34,11 +41,45 @@ function defaultText(state: ModelQueueState, queuedCount?: number, etaSeconds?: 
   }
 }
 
+const LABEL_CLASS = "font-data text-[11px] font-medium uppercase leading-none tracking-[0.14em] text-txt-lo";
+const VALUE_CLASS = "font-data text-[13px] text-txt-hi";
+
 /**
- * Persistent, bottom-right, 220px. Makes the model-serialization architecture
- * visible to judges who would otherwise never see it — design system §5.
+ * Persistent, bottom-right, 220px by default. Makes the model-serialization
+ * architecture visible to judges who would otherwise never see it — design
+ * system §5. Pass `expanded` to render inline instead, with every field the
+ * dashboard's queue region calls for.
  */
-export function ModelQueueIndicator({ state, queuedCount, etaSeconds, className }: ModelQueueIndicatorProps) {
+export function ModelQueueIndicator({ state, queuedCount, etaSeconds, expanded, className }: ModelQueueIndicatorProps) {
+  if (expanded) {
+    return (
+      <div className={cn("rounded-card border border-rule bg-ink-50 p-s4", className)}>
+        <div className="flex items-center gap-s2">
+          <span className={cn("h-[6px] w-[6px] shrink-0 rounded-full", DOT_CLASS[state])} />
+          <span className={LABEL_CLASS}>{defaultText(state, queuedCount, etaSeconds)}</span>
+        </div>
+        <dl className="mt-s3 flex flex-col gap-s2 border-t border-rule pt-s3">
+          <div className="flex items-center justify-between gap-s3">
+            <dt className={LABEL_CLASS}>Current model</dt>
+            <dd className={cn(VALUE_CLASS, "truncate")}>{expanded.currentModel ?? "None loaded"}</dd>
+          </div>
+          <div className="flex items-center justify-between gap-s3">
+            <dt className={LABEL_CLASS}>Lock holder</dt>
+            <dd className={cn(VALUE_CLASS, "truncate")}>{expanded.holder ?? "None"}</dd>
+          </div>
+          <div className="flex items-center justify-between gap-s3">
+            <dt className={LABEL_CLASS}>Queue depth</dt>
+            <dd className={cn(VALUE_CLASS, "tabular-nums")}>{expanded.queueDepth}</dd>
+          </div>
+          <div className="flex items-center justify-between gap-s3">
+            <dt className={LABEL_CLASS}>Est. wait</dt>
+            <dd className={cn(VALUE_CLASS, "tabular-nums")}>{expanded.etaSeconds.toFixed(0)}s</dd>
+          </div>
+        </dl>
+      </div>
+    );
+  }
+
   return (
     <div
       className={cn(
@@ -47,9 +88,7 @@ export function ModelQueueIndicator({ state, queuedCount, etaSeconds, className 
       )}
     >
       <span className={cn("h-[6px] w-[6px] shrink-0 rounded-full", DOT_CLASS[state])} />
-      <span className="font-data text-[11px] font-medium uppercase leading-none tracking-[0.14em] text-txt-mid">
-        {defaultText(state, queuedCount, etaSeconds)}
-      </span>
+      <span className={cn(LABEL_CLASS, "text-txt-mid")}>{defaultText(state, queuedCount, etaSeconds)}</span>
     </div>
   );
 }

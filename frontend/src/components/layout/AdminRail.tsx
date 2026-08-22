@@ -4,13 +4,11 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
 
-// Targets don't exist until Phase 13 (admin dashboard); the rail's visual
-// shape is what this phase owns. Kitchen-sink only — not mounted in AppShell yet.
-const ADMIN_LINKS = [
-  { href: "/admin/hackathons", label: "Hackathons" },
-  { href: "/admin/submissions", label: "Submissions" },
-  { href: "/admin/rankings", label: "Rankings" },
-];
+// Per-hackathon views (dashboard, rankings, submissions) live under
+// `/admin/hackathons/[id]/*` — see the sub-nav rendered on those pages —
+// since there's no global "all submissions" or "all rankings" view. This
+// rail's one real destination is the hackathon index.
+const ADMIN_LINKS = [{ href: "/admin/hackathons", label: "Hackathons" }];
 
 /**
  * 200px left rail of label-styled links, signal left-border on the active
