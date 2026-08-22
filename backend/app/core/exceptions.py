@@ -11,10 +11,75 @@ class EvalonError(Exception):
 
     default_message = "Something went wrong. Please try again."
     error_code = "evalon_error"
+    status_code = 500
 
     def __init__(self, message: str | None = None) -> None:
         self.message = message or self.default_message
         super().__init__(self.message)
+
+
+class InvalidCredentialsError(EvalonError):
+    """Raised when login email/password don't match, or a token is missing/invalid/expired."""
+
+    default_message = "Incorrect email or password."
+    error_code = "invalid_credentials"
+    status_code = 401
+
+
+class InactiveUserError(EvalonError):
+    """Raised when an authenticated user's account has been deactivated."""
+
+    default_message = "This account has been deactivated."
+    error_code = "inactive_user"
+    status_code = 401
+
+
+class EmailAlreadyExistsError(EvalonError):
+    """Raised on registration when the email is already in use."""
+
+    default_message = "An account with this email already exists."
+    error_code = "email_already_exists"
+    status_code = 409
+
+
+class PermissionDeniedError(EvalonError):
+    """Raised when an authenticated user lacks the role or ownership required for an action."""
+
+    default_message = "You don't have permission to do that."
+    error_code = "permission_denied"
+    status_code = 403
+
+
+class NotFoundError(EvalonError):
+    """Raised when a requested resource doesn't exist."""
+
+    default_message = "The requested resource was not found."
+    error_code = "not_found"
+    status_code = 404
+
+
+class InvalidStatusTransitionError(EvalonError):
+    """Raised when a hackathon status change skips or reverses a stage."""
+
+    default_message = "That status transition isn't allowed."
+    error_code = "invalid_status_transition"
+    status_code = 400
+
+
+class InvalidCriteriaWeightsError(EvalonError):
+    """Raised when a hackathon's criteria weights don't sum to 1.0."""
+
+    default_message = "Criteria weights must sum to 1.0."
+    error_code = "invalid_criteria_weights"
+    status_code = 400
+
+
+class AlreadyJoinedError(EvalonError):
+    """Raised when a participant tries to join a hackathon they're already part of."""
+
+    default_message = "You've already joined this hackathon."
+    error_code = "already_joined"
+    status_code = 409
 
 
 class ModelUnavailableError(EvalonError):
