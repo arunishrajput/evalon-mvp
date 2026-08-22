@@ -1,13 +1,13 @@
 .PHONY: up down logs migrate seed test shell ps model-status model-unlock db-reset
 
 up:
-	@echo "not implemented yet"
+	docker compose up -d --build
 
 down:
-	@echo "not implemented yet"
+	docker compose down
 
 logs:
-	@echo "not implemented yet"
+	docker compose logs -f
 
 migrate:
 	@echo "not implemented yet"
@@ -19,10 +19,10 @@ test:
 	@echo "not implemented yet"
 
 shell:
-	@echo "not implemented yet"
+	docker compose exec backend /bin/bash
 
 ps:
-	@echo "not implemented yet"
+	docker compose ps
 
 model-status:
 	@echo "not implemented yet"

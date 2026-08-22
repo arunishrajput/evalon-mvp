@@ -1,0 +1,47 @@
+"""Application configuration loaded from environment variables."""
+
+from functools import lru_cache
+
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    """Typed application settings. Every value comes from the environment."""
+
+    model_config = SettingsConfigDict(env_file=".env", extra="ignore")
+
+    environment: str = "development"
+    log_level: str = "INFO"
+
+    ollama_base_url: str = "http://host.docker.internal:11434"
+    embed_coexist: bool = True
+
+    postgres_user: str = "evalon"
+    postgres_password: str = "changeme"
+    postgres_db: str = "evalon"
+    postgres_host: str = "postgres"
+    postgres_port: int = 5432
+    database_url: str = "postgresql+asyncpg://evalon:changeme@postgres:5432/evalon"
+    db_pool_size: int = 5
+    db_max_overflow: int = 10
+
+    redis_url: str = "redis://redis:6379/0"
+
+    jwt_secret_key: str = "changeme"
+    jwt_algorithm: str = "HS256"
+    jwt_expire_hours: int = 24
+
+    cors_origins: str = "http://localhost:3000"
+
+    health_check_timeout_seconds: float = 2.0
+
+    @property
+    def cors_origins_list(self) -> list[str]:
+        """Split the comma-separated CORS_ORIGINS env value into a list."""
+        return [origin.strip() for origin in self.cors_origins.split(",") if origin.strip()]
+
+
+@lru_cache
+def get_settings() -> Settings:
+    """Return the cached Settings instance."""
+    return Settings()

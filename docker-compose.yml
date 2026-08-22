@@ -1,0 +1,89 @@
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+    volumes:
+      - evalon_postgres_data:/var/lib/postgresql/data
+      - ./postgres-init:/docker-entrypoint-initdb.d:ro
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    volumes:
+      - evalon_redis_data:/data
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    build: ./backend
+    env_file: .env
+    mem_limit: 2g
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./workspace:/workspace
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  worker:
+    build: ./backend
+    env_file: .env
+    command: python -m arq app.jobs.worker.WorkerSettings
+    mem_limit: 3g
+    volumes:
+      - ./workspace:/workspace
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  frontend:
+    build: ./frontend
+    env_file: .env
+    ports:
+      - "3000:3000"
+    depends_on:
+      - backend
+
+volumes:
+  evalon_postgres_data:
+  evalon_redis_data:
+
+# Ollama is NOT a Docker service. Docker Desktop on macOS runs a Linux VM with no
+# Metal passthrough — a 7B model there is CPU-only and 5-15x slower. Ollama runs
+# natively on the host; containers reach it via OLLAMA_BASE_URL=http://host.docker.internal:11434.
+# See docs/planning/00-START-HERE.md delta 1.
+#
+# Uncomment only on Linux with NVIDIA GPU passthrough:
+#
+# ollama:
+#   image: ollama/ollama:latest
+#   deploy:
+#     resources:
+#       reservations:
+#         devices:
+#           - driver: nvidia
+#             count: 1
+#             capabilities: [gpu]
+#   volumes:
+#     - ollama_data:/root/.ollama
+#   ports:
+#     - "11434:11434"
