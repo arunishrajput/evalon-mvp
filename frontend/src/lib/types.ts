@@ -386,6 +386,43 @@ export interface StreamErrorEventData {
   timestamp?: string;
 }
 
+// ── Mentor chatbot (backend/app/schemas/chat.py) ─────────────────────────
+
+export type ChatRole = "user" | "assistant";
+
+export interface ChatSessionResponse {
+  available: boolean;
+  reason: string | null;
+  degraded_notice: string | null;
+  session_id: string | null;
+}
+
+export interface ChatMessageResponse {
+  id: string;
+  session_id: string;
+  role: ChatRole;
+  content: string;
+  retrieved_chunks: { id: string; chunk_type: string; content: string }[] | null;
+  created_at: string;
+}
+
+export interface ChatHistoryResponse {
+  messages: ChatMessageResponse[];
+}
+
+export interface ChatQueuedResponse {
+  status: "queued";
+  message: string;
+  retry_after: number;
+  user_message_id: string;
+}
+
+export interface ChatPendingResponse {
+  status: "pending" | "ready";
+  reply: ChatMessageResponse | null;
+  retry_after: number | null;
+}
+
 // ── Shared envelope (backend/app/schemas/common.py) ──────────────────────
 
 export interface PaginatedResponse<T> {

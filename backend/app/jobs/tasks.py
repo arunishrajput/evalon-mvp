@@ -10,10 +10,15 @@ import structlog
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.agents.llm_provider import get_llm_provider
 from app.config import Settings, get_settings
 from app.core.events import EventBus, get_event_bus
 from app.core.exceptions import CloneFailedError, EvalonError, RepositoryTooLargeError
+from app.core.model_queue import get_model_queue_manager
 from app.database import async_session_factory
+from app.embedding.chunker import chunk_evaluation_report, chunk_repo_context
+from app.embedding.embedder import generate_and_store_embeddings
+from app.embedding.retriever import has_embeddings
 from app.models.enums import SubmissionStatus
 from app.models.evaluation import Evaluation
 from app.models.hackathon import Hackathon
@@ -269,6 +274,41 @@ async def run_evaluation(ctx: dict, submission_id: str) -> None:
         )
 
     await ctx["redis"].enqueue_job("recompute_rankings", hackathon_id)
+    await ctx["redis"].enqueue_job("generate_embeddings", submission_id, repo_context.model_dump(mode="json"))
+
+
+async def generate_embeddings(ctx: dict, submission_id: str, repo_context_dict: dict) -> None:
+    """Stage 5 (mentor, Phase 14): chunk + embed a completed submission's repo context and report.
+
+    `repo_context_dict` travels as a job argument rather than being re-derived
+    from disk, because `cleanup_node` (the evaluation graph's last step, run
+    inside `run_evaluation` above) has already deleted the clone by the time
+    this job runs. The evaluation report itself is read fresh from the DB,
+    since it's already durably persisted by then. Never crashes (P3) — a
+    failure here just leaves the mentor gracefully unavailable, not the
+    evaluation itself, which is already complete and visible to the participant.
+    """
+    async with async_session_factory() as session:
+        sub_uuid = uuid.UUID(submission_id)
+        if await has_embeddings(session, sub_uuid):
+            return  # ARQ retry safety: already generated.
+
+        evaluation = await session.scalar(select(Evaluation).where(Evaluation.submission_id == sub_uuid))
+        if evaluation is None or evaluation.report is None:
+            logger.warning("generate_embeddings_no_report", submission_id=submission_id)
+            return
+
+        repo_context = RepoContext.model_validate(repo_context_dict)
+        chunks = chunk_repo_context(repo_context) + chunk_evaluation_report(evaluation.report)
+
+        stored = await generate_and_store_embeddings(
+            session=session,
+            submission_id=sub_uuid,
+            chunks=chunks,
+            llm_provider=get_llm_provider(),
+            model_queue=get_model_queue_manager(),
+        )
+        logger.info("generate_embeddings_complete", submission_id=submission_id, chunks_stored=stored)
 
 
 async def _dashboard_channel(hackathon_id: str) -> str:

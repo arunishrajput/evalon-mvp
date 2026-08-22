@@ -1,8 +1,10 @@
 "use client";
 
 import * as React from "react";
+import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { AppShell } from "@/components/layout/AppShell";
+import { Button } from "@/components/ui/button";
 import { ProgressStream } from "@/components/evaluation/ProgressStream";
 import { Verdict } from "@/components/evaluation/Verdict";
 import { ScoreRadarChart, type RadarCriterionDatum } from "@/components/evaluation/ScoreRadarChart";
@@ -120,14 +122,21 @@ export default function EvaluationPage() {
           </div>
         )}
 
-        <header className="mb-s6">
-          <h1 className="font-data text-[28px] font-medium leading-[1.2] tracking-[-0.02em] text-txt-hi">
-            Evaluation
-          </h1>
-          <p className="mt-s1 font-data text-[13px] text-txt-lo">
-            {submission?.repo_name ?? submission?.repo_url ?? "…"}
-            {submission && ` · submitted ${formatSubmittedAt(submission.submitted_at)}`}
-          </p>
+        <header className="mb-s6 flex flex-wrap items-start justify-between gap-s4">
+          <div>
+            <h1 className="font-data text-[28px] font-medium leading-[1.2] tracking-[-0.02em] text-txt-hi">
+              Evaluation
+            </h1>
+            <p className="mt-s1 font-data text-[13px] text-txt-lo">
+              {submission?.repo_name ?? submission?.repo_url ?? "…"}
+              {submission && ` · submitted ${formatSubmittedAt(submission.submitted_at)}`}
+            </p>
+          </div>
+          {submission?.status === "completed" && (
+            <Button variant="outline" size="sm" asChild>
+              <Link href={`/participant/mentor/${submissionId}`}>Talk to your mentor</Link>
+            </Button>
+          )}
         </header>
 
         {report && (

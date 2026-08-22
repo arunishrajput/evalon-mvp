@@ -15,6 +15,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.api.v1.admin import router as admin_router
 from app.api.v1.auth import router as auth_router
+from app.api.v1.chat import router as chat_router
 from app.api.v1.dashboard import admin_router as admin_queue_router
 from app.api.v1.dashboard import compare_router
 from app.api.v1.dashboard import router as dashboard_router
@@ -129,6 +130,7 @@ def create_app() -> FastAPI:
     app.include_router(dashboard_router, prefix="/api/v1")
     app.include_router(compare_router, prefix="/api/v1")
     app.include_router(admin_queue_router, prefix="/api/v1")
+    app.include_router(chat_router, prefix="/api/v1")
 
     return app
 

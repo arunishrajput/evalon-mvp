@@ -8,6 +8,8 @@ export interface ModelQueueIndicatorProps {
   queuedCount?: number;
   /** Used by the `queued` default text: "QUEUED · ~NS". */
   etaSeconds?: number;
+  /** Overrides the default per-state text — for callers outside the admin dashboard (e.g. the mentor composer), whose "in_use"/"queued" mean something other than "an evaluation is running". */
+  label?: string;
   /**
    * Renders inline (not fixed bottom-right) with current model, lock holder,
    * queue depth, and estimated wait laid out as label/value rows — the
@@ -50,13 +52,15 @@ const VALUE_CLASS = "font-data text-[13px] text-txt-hi";
  * system §5. Pass `expanded` to render inline instead, with every field the
  * dashboard's queue region calls for.
  */
-export function ModelQueueIndicator({ state, queuedCount, etaSeconds, expanded, className }: ModelQueueIndicatorProps) {
+export function ModelQueueIndicator({ state, queuedCount, etaSeconds, label, expanded, className }: ModelQueueIndicatorProps) {
+  const text = label ?? defaultText(state, queuedCount, etaSeconds);
+
   if (expanded) {
     return (
       <div className={cn("rounded-card border border-rule bg-ink-50 p-s4", className)}>
         <div className="flex items-center gap-s2">
           <span className={cn("h-[6px] w-[6px] shrink-0 rounded-full", DOT_CLASS[state])} />
-          <span className={LABEL_CLASS}>{defaultText(state, queuedCount, etaSeconds)}</span>
+          <span className={LABEL_CLASS}>{text}</span>
         </div>
         <dl className="mt-s3 flex flex-col gap-s2 border-t border-rule pt-s3">
           <div className="flex items-center justify-between gap-s3">
@@ -88,7 +92,7 @@ export function ModelQueueIndicator({ state, queuedCount, etaSeconds, expanded, 
       )}
     >
       <span className={cn("h-[6px] w-[6px] shrink-0 rounded-full", DOT_CLASS[state])} />
-      <span className={cn(LABEL_CLASS, "text-txt-mid")}>{defaultText(state, queuedCount, etaSeconds)}</span>
+      <span className={cn(LABEL_CLASS, "text-txt-mid")}>{text}</span>
     </div>
   );
 }

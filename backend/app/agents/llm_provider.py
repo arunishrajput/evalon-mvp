@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+from collections.abc import AsyncIterator
 from functools import lru_cache
 from typing import Protocol
 
@@ -30,6 +31,8 @@ class LLMProviderProtocol(Protocol):
     async def generate(
         self, prompt: str, system: str = "", json_mode: bool = True, timeout: float = 90
     ) -> str: ...
+
+    def generate_stream(self, prompt: str, system: str = "", timeout: float = 90) -> AsyncIterator[str]: ...
 
     async def embed(self, text: str) -> list[float]: ...
 
@@ -63,6 +66,32 @@ class LLMProvider:
             raise TimeoutError(str(exc)) from exc
         except (httpx.HTTPError, KeyError, ValueError) as exc:
             raise ModelUnavailableError(f"Ollama generation failed: {exc}") from exc
+
+    async def generate_stream(self, prompt: str, system: str = "", timeout: float = 90) -> AsyncIterator[str]:
+        """Stream a completion token-by-token. Caller must already hold the inference lock.
+
+        Ollama's streaming `/api/generate` emits one JSON object per line
+        (`{"response": "...", "done": false}`, ..., `{"done": true}`) rather
+        than SSE frames — this yields just the token text from each line.
+        """
+        payload = {"model": self._inference_model, "prompt": prompt, "system": system, "stream": True}
+        try:
+            async with httpx.AsyncClient(timeout=timeout) as client, client.stream(
+                "POST", f"{self._base_url}/api/generate", json=payload
+            ) as response:
+                response.raise_for_status()
+                async for line in response.aiter_lines():
+                    if not line:
+                        continue
+                    chunk = json.loads(line)
+                    if chunk.get("response"):
+                        yield chunk["response"]
+                    if chunk.get("done"):
+                        break
+        except httpx.TimeoutException as exc:
+            raise TimeoutError(str(exc)) from exc
+        except (httpx.HTTPError, ValueError) as exc:
+            raise ModelUnavailableError(f"Ollama streaming generation failed: {exc}") from exc
 
     async def embed(self, text: str) -> list[float]:
         """Embed a chunk of text. Caller must already hold the embedding lock."""
@@ -120,6 +149,17 @@ class FakeLLMProvider:
                 "demo_maturity": "demo-ready",
             }
         )
+
+    async def generate_stream(self, prompt: str, system: str = "", timeout: float = 90) -> AsyncIterator[str]:
+        """Yield a deterministic fixture sentence one word at a time, mimicking real token streaming."""
+        logger.warning("fake_llm_provider_used", method="generate_stream")
+        digest = hashlib.sha256((system + prompt).encode()).hexdigest()[:8]
+        sentence = (
+            f"This is a deterministic fixture mentor reply ({digest}) — "
+            "not a real AI response, LLM_PROVIDER=fake is active."
+        )
+        for word in sentence.split(" "):
+            yield word + " "
 
     async def embed(self, text: str) -> list[float]:
         logger.warning("fake_llm_provider_used", method="embed")
