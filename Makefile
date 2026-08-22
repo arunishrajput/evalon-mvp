@@ -13,7 +13,12 @@ migrate:
 	docker compose exec backend alembic upgrade head
 
 seed:
-	docker compose exec backend python -m scripts.seed
+	docker compose exec backend python -m scripts.seed $(filter-out --,$(filter-out $@,$(MAKECMDGOALS)))
+
+# lets `make seed -- --with-evaluations` pass the trailing flag through to
+# scripts.seed instead of make trying (and failing) to build it as a target
+%:
+	@:
 
 test:
 	docker compose exec backend pytest -v

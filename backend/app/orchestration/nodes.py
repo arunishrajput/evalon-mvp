@@ -19,6 +19,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.agents.base import AgentResult, BaseEvaluator
 from app.agents.code_quality import CodeQualityAgent
+from app.agents.comparative import ComparativeAgent
 from app.agents.innovation import InnovationAgent
 from app.agents.llm_provider import LLMProviderProtocol
 from app.agents.repo_understanding import RepoUnderstandingAgent
@@ -32,13 +33,9 @@ from app.models.enums import EvaluationStatus, SubmissionStatus
 from app.models.evaluation import Evaluation
 from app.models.hackathon import Hackathon
 from app.models.submission import Submission
-from app.orchestration.fallback_scoring import (
-    agent_report_entry,
-    criterion_score_from_agent,
-    criterion_score_from_fallback,
-    terminal_message,
-)
 from app.orchestration.state import EvaluationState
+from app.scoring.aggregator import aggregate_evaluation, terminal_message
+from app.scoring.report_generator import generate_report
 
 logger = structlog.get_logger("evalon")
 
@@ -145,33 +142,48 @@ class EvaluationPipeline:
     async def aggregate_node(self, state: EvaluationState) -> dict:
         """Weighted sum over criteria; abstained agents fall back to the static-analysis formula."""
         static_analysis = state["repo_context"].static_analysis
-        scores: dict[str, dict] = {}
-        for agent_id, criterion in self._criteria_by_agent.items():
-            result = state["agent_results"].get(agent_id)
-            if result is not None and not result.abstained:
-                scores[str(criterion.id)] = criterion_score_from_agent(criterion, agent_id, result)
-            else:
-                scores[str(criterion.id)] = criterion_score_from_fallback(criterion, agent_id, static_analysis)
-        self._criterion_scores = scores
-        self._final_score = round(sum(c["score"] * c["weight"] for c in scores.values()), 3)
+        self._final_score, self._criterion_scores = aggregate_evaluation(
+            self._criteria_by_agent, state["agent_results"], static_analysis
+        )
         return {}
 
     async def generate_report_node(self, state: EvaluationState) -> dict:
-        """A minimal, real report dict — Phase 9's `report_generator.py` owns the full §5.3 schema."""
-        self._report = {
-            "final_score": self._final_score,
-            "scores_by_criterion": self._criterion_scores,
-            "agents": {
-                agent_id: agent_report_entry(result) for agent_id, result in state["agent_results"].items()
-            },
-            "comparative": None,
-            "generated_at": datetime.now(timezone.utc).isoformat(),
-        }
+        """The full report per `02-ARCHITECTURE.md` §5.3. `comparative` is filled in by the next node."""
+        completed_count = len(state["completed_agents"])
+        total_agents = len(self._agents)
+        abstained_ids = [aid for aid, r in state["agent_results"].items() if r.abstained]
+        self._report = generate_report(
+            final_score=self._final_score,
+            criterion_scores=self._criterion_scores,
+            agent_results=state["agent_results"],
+            criteria_by_agent=self._criteria_by_agent,
+            tech_stack=state["repo_context"].tech_stack,
+            project_type=state["repo_context"].project_type,
+            comparative_result=None,
+            degraded=completed_count < total_agents,
+            abstained_ids=abstained_ids,
+        )
         return {}
 
     async def comparative_node(self, state: EvaluationState) -> dict:
-        # TODO(evalon): real cross-submission analytics land in Phase 9's app/agents/comparative.py
-        # (needs pool data across a hackathon's submissions). See FUTURE_SCOPE.md.
+        """Real cross-submission analytics — pure SQL/arithmetic, no LLM, per §5.4.
+
+        Never crashes the pipeline (P3): a failure here leaves `comparative`
+        null rather than propagating.
+        """
+        try:
+            result = await ComparativeAgent().evaluate(
+                self._session,
+                hackathon_id=self._hackathon.id,
+                submission_id=self._submission.id,
+                final_score=self._final_score,
+                criterion_scores=self._criterion_scores,
+                tech_stack=state["repo_context"].tech_stack,
+            )
+            self._report["comparative"] = result.model_dump()
+        except Exception as exc:  # noqa: BLE001 - agent resilience boundary, see docstring
+            logger.warning("comparative_agent_failed", submission_id=state["submission_id"], error=str(exc))
+            self._report["comparative"] = None
         return {}
 
     async def save_results_node(self, state: EvaluationState) -> dict:

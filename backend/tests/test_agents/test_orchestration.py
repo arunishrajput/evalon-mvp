@@ -91,11 +91,16 @@ async def test_injected_exception_in_code_quality_still_completes_degraded(
     assert submission.degraded is True
     assert "code_quality" in submission.degraded_reason
 
+    code_quality_agent_result = next(
+        r for r in evaluation.report["agent_results"] if r["agent_id"] == "code_quality"
+    )
+    assert code_quality_agent_result["derivation"] == "fallback"
+    assert code_quality_agent_result["evidence"]  # non-empty, per I3
+
     code_quality_criterion = next(
-        c for c in evaluation.report["scores_by_criterion"].values() if c["agent_id"] == "code_quality"
+        c for c in evaluation.report["scores"]["by_criterion"] if c["criterion"] == "Code Quality"
     )
     assert code_quality_criterion["derivation"] == "fallback"
-    assert code_quality_criterion["evidence"]  # non-empty, per I3
     assert code_quality_criterion["score"] > 0
 
 

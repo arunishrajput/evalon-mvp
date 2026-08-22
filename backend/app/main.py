@@ -15,10 +15,16 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.api.v1.admin import router as admin_router
 from app.api.v1.auth import router as auth_router
+from app.api.v1.dashboard import admin_router as admin_queue_router
+from app.api.v1.dashboard import compare_router
+from app.api.v1.dashboard import router as dashboard_router
 from app.api.v1.dev import router as dev_router
+from app.api.v1.evaluations import router as evaluations_router
 from app.api.v1.hackathons import admin_router as admin_hackathons_router
 from app.api.v1.hackathons import router as hackathons_router
 from app.api.v1.health import router as health_router
+from app.api.v1.rankings import finalize_router as hackathons_finalize_router
+from app.api.v1.rankings import router as rankings_router
 from app.api.v1.stream import router as stream_router
 from app.api.v1.submissions import router as submissions_router
 from app.config import get_settings
@@ -117,6 +123,12 @@ def create_app() -> FastAPI:
     app.include_router(submissions_router, prefix="/api/v1")
     app.include_router(stream_router, prefix="/api/v1")
     app.include_router(dev_router, prefix="/api/v1")
+    app.include_router(evaluations_router, prefix="/api/v1")
+    app.include_router(rankings_router, prefix="/api/v1")
+    app.include_router(hackathons_finalize_router, prefix="/api/v1")
+    app.include_router(dashboard_router, prefix="/api/v1")
+    app.include_router(compare_router, prefix="/api/v1")
+    app.include_router(admin_queue_router, prefix="/api/v1")
 
     return app
 

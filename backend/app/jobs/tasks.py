@@ -7,6 +7,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 import structlog
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import Settings, get_settings
@@ -14,8 +15,12 @@ from app.core.events import EventBus, get_event_bus
 from app.core.exceptions import CloneFailedError, EvalonError, RepositoryTooLargeError
 from app.database import async_session_factory
 from app.models.enums import SubmissionStatus
+from app.models.evaluation import Evaluation
 from app.models.hackathon import Hackathon
+from app.models.hackathon_stats import HackathonStats
+from app.models.ranking import Ranking
 from app.models.submission import Submission
+from app.models.user import User
 from app.orchestration.graph import run_evaluation_pipeline
 from app.pipeline.context_builder import RepoContext, build_repo_context
 from app.pipeline.file_processor import (
@@ -30,11 +35,15 @@ from app.pipeline.file_processor import (
 )
 from app.pipeline.ingestion import FileEntry, clone_repository, walk_and_enforce_caps
 from app.pipeline.static_analysis import run_static_analysis
+from app.scoring.normalizer import pool_average, rank_pool
 
 logger = structlog.get_logger("evalon")
 
 _ALLOWED_ENTRY_STATES = {SubmissionStatus.PENDING, SubmissionStatus.CLONING}
 _EVAL_ALLOWED_ENTRY_STATES = {SubmissionStatus.ANALYZING, SubmissionStatus.EVALUATING}
+_IN_PROGRESS_STATUSES = {SubmissionStatus.CLONING, SubmissionStatus.ANALYZING, SubmissionStatus.EVALUATING}
+_SCORE_BUCKET_LABELS = [f"{lo}-{lo + 10}" for lo in range(0, 100, 10)]
+_TOP5_PREVIEW_SIZE = 5
 
 
 async def _emit(bus: EventBus, channel: str, stage: str, message: str, pct: int) -> None:
@@ -219,17 +228,23 @@ async def run_evaluation(ctx: dict, submission_id: str) -> None:
     serializing it through Redis — a filesystem walk plus static analysis is
     fast (well under a second per Phase 7's gate), and it keeps a crash
     mid-evaluation retry-safe: the clone directory isn't removed until the
-    graph's own `cleanup_node`, its last step.
+    graph's own `cleanup_node`, its last step. Whatever the outcome
+    (completed, degraded, or failed), the hackathon's rankings and dashboard
+    stats are stale the moment this submission reaches a terminal state, so
+    `recompute_rankings` is chained at the end exactly like `ingest_repository`
+    chains into this job.
     """
     settings = get_settings()
     bus = get_event_bus()
     channel = f"evalon:progress:{submission_id}"
+    hackathon_id: str | None = None
 
     async with async_session_factory() as session:
         targets = await _load_evaluation_targets(session, submission_id)
         if targets is None:
             return
         submission, hackathon = targets
+        hackathon_id = str(hackathon.id)
 
         clone_dir = Path(settings.workspace_root) / submission_id
         max_size_mb = (hackathon.settings or {}).get("max_repo_size_mb", 50)
@@ -242,6 +257,7 @@ async def run_evaluation(ctx: dict, submission_id: str) -> None:
             )
         except RepositoryTooLargeError as exc:
             await _fail(session, bus, channel, submission, "evaluating", exc)
+            await ctx["redis"].enqueue_job("recompute_rankings", hackathon_id)
             return
 
         repo_context, tech_stack = _derive_repo_context(clone_result.files, settings=settings)
@@ -251,3 +267,168 @@ async def run_evaluation(ctx: dict, submission_id: str) -> None:
             session=session, bus=bus, channel=channel,
             submission=submission, hackathon=hackathon, repo_context=repo_context, settings=settings,
         )
+
+    await ctx["redis"].enqueue_job("recompute_rankings", hackathon_id)
+
+
+async def _dashboard_channel(hackathon_id: str) -> str:
+    return f"evalon:dashboard:{hackathon_id}"
+
+
+async def recompute_rankings(ctx: dict, hackathon_id: str) -> None:
+    """Recompute rank + percentile for every completed submission in a hackathon.
+
+    Idempotent: re-running always derives the same ranks from the same
+    inputs and upserts by `(hackathon_id, submission_id)`. Never touches
+    `finalized`/`finalized_at`/`finalized_by` — those are only ever set by
+    the explicit `POST /hackathons/{id}/finalize` action.
+    """
+    bus = get_event_bus()
+    async with async_session_factory() as session:
+        rows = (
+            await session.execute(
+                select(Submission.id, Evaluation.final_score)
+                .join(Evaluation, Evaluation.submission_id == Submission.id)
+                .where(Submission.hackathon_id == uuid.UUID(hackathon_id), Submission.status == SubmissionStatus.COMPLETED)
+            )
+        ).all()
+        scores = {str(row.id): float(row.final_score) for row in rows if row.final_score is not None}
+        ranked = rank_pool(scores)
+
+        existing = (
+            await session.execute(select(Ranking).where(Ranking.hackathon_id == uuid.UUID(hackathon_id)))
+        ).scalars().all()
+        existing_by_submission = {str(r.submission_id): r for r in existing}
+
+        for sub_id, (rank, percentile) in ranked.items():
+            ranking = existing_by_submission.get(sub_id)
+            metadata = {
+                "pool_size": len(scores),
+                "tie_handling": "standard competition ranking — ties share the best rank",
+                "score_used": "final_score (weighted sum over criteria, per aggregate_evaluation)",
+            }
+            if ranking is None:
+                session.add(Ranking(
+                    hackathon_id=uuid.UUID(hackathon_id), submission_id=uuid.UUID(sub_id),
+                    rank=rank, percentile=percentile, normalized_score=scores[sub_id],
+                    computation_metadata=metadata,
+                ))
+            else:
+                ranking.rank = rank
+                ranking.percentile = percentile
+                ranking.normalized_score = scores[sub_id]
+                ranking.computation_metadata = metadata
+        await session.commit()
+
+        logger.info("rankings_recomputed", hackathon_id=hackathon_id, pool_size=len(scores))
+        await bus.publish_event(
+            await _dashboard_channel(hackathon_id), "rankings_updated",
+            {"hackathon_id": hackathon_id, "pool_size": len(scores)},
+        )
+
+    await ctx["redis"].enqueue_job("update_hackathon_stats", hackathon_id)
+
+
+def _bucket_label(score: float) -> str:
+    index = min(int(score // 10), 9)
+    return _SCORE_BUCKET_LABELS[index]
+
+
+async def update_hackathon_stats(ctx: dict, hackathon_id: str) -> None:
+    """Recompute and persist `hackathon_stats`, then publish the live dashboard payload.
+
+    Idempotent: always derives the full row fresh from current submission/
+    evaluation/ranking state and upserts by `hackathon_id`. Reads whatever
+    `Ranking` rows currently exist for `top5_preview` — safe to call on its
+    own even if `recompute_rankings` hasn't just run.
+    """
+    bus = get_event_bus()
+    async with async_session_factory() as session:
+        hackathon_uuid = uuid.UUID(hackathon_id)
+        status_counts = dict(
+            (
+                await session.execute(
+                    select(Submission.status, func.count()).where(Submission.hackathon_id == hackathon_uuid).group_by(Submission.status)
+                )
+            ).all()
+        )
+        total_submissions = sum(status_counts.values())
+        evaluations_completed = status_counts.get(SubmissionStatus.COMPLETED, 0)
+        evaluations_queued = status_counts.get(SubmissionStatus.PENDING, 0)
+        evaluations_failed = status_counts.get(SubmissionStatus.FAILED, 0)
+        evaluations_in_progress = sum(status_counts.get(s, 0) for s in _IN_PROGRESS_STATUSES)
+
+        final_scores = [
+            float(score) for (score,) in (
+                await session.execute(
+                    select(Evaluation.final_score)
+                    .join(Submission, Evaluation.submission_id == Submission.id)
+                    .where(Submission.hackathon_id == hackathon_uuid, Submission.status == SubmissionStatus.COMPLETED)
+                )
+            ).all()
+            if score is not None
+        ]
+        score_distribution = {label: 0 for label in _SCORE_BUCKET_LABELS}
+        for score in final_scores:
+            score_distribution[_bucket_label(min(score, 99.999))] += 1
+        avg_score = pool_average(final_scores)
+
+        tech_stacks = [
+            stack for (stack,) in (
+                await session.execute(select(Submission.tech_stack).where(Submission.hackathon_id == hackathon_uuid))
+            ).all()
+            if stack
+        ]
+        tech_stack_frequency: dict[str, int] = {}
+        for stack in tech_stacks:
+            for tech in stack:
+                tech_stack_frequency[tech] = tech_stack_frequency.get(tech, 0) + 1
+
+        top5_rows = (
+            await session.execute(
+                select(Ranking, Submission, User)
+                .join(Submission, Ranking.submission_id == Submission.id)
+                .join(User, Submission.user_id == User.id)
+                .where(Ranking.hackathon_id == hackathon_uuid)
+                .order_by(Ranking.rank.asc())
+                .limit(_TOP5_PREVIEW_SIZE)
+            )
+        ).all()
+        top5_preview = [
+            {
+                "submission_id": str(submission.id), "repo_name": submission.repo_name,
+                "participant_name": user.full_name or user.email, "final_score": float(ranking.normalized_score),
+                "rank": ranking.rank,
+            }
+            for ranking, submission, user in top5_rows
+        ]
+
+        payload = {
+            "total_submissions": total_submissions,
+            "evaluations_completed": evaluations_completed,
+            "evaluations_in_progress": evaluations_in_progress,
+            "evaluations_queued": evaluations_queued,
+            "evaluations_failed": evaluations_failed,
+            "score_distribution": score_distribution,
+            "tech_stack_frequency": tech_stack_frequency,
+            "avg_score": avg_score,
+            "top5_preview": top5_preview,
+        }
+
+        stats = await session.scalar(select(HackathonStats).where(HackathonStats.hackathon_id == hackathon_uuid))
+        if stats is None:
+            stats = HackathonStats(hackathon_id=hackathon_uuid)
+            session.add(stats)
+        stats.total_submissions = total_submissions
+        stats.evaluations_completed = evaluations_completed
+        stats.evaluations_in_progress = evaluations_in_progress
+        stats.evaluations_queued = evaluations_queued
+        stats.evaluations_failed = evaluations_failed
+        stats.score_distribution = score_distribution
+        stats.tech_stack_frequency = tech_stack_frequency
+        stats.avg_score = avg_score
+        stats.top5_preview = top5_preview
+        await session.commit()
+
+        logger.info("hackathon_stats_updated", hackathon_id=hackathon_id, total_submissions=total_submissions)
+        await bus.publish_event(await _dashboard_channel(hackathon_id), "stats_update", payload)

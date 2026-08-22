@@ -156,3 +156,11 @@ class SubmissionNotDeletableError(EvalonError):
     default_message = "This submission can no longer be deleted."
     error_code = "submission_not_deletable"
     status_code = 400
+
+
+class HackathonNotReadyToFinalizeError(EvalonError):
+    """Raised when finalize is attempted before every submission has settled, or a second time."""
+
+    default_message = "This hackathon cannot be finalized right now."
+    error_code = "hackathon_not_ready_to_finalize"
+    status_code = 400
