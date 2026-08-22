@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { AppShell } from "@/components/layout/AppShell";
 import { EmptyState } from "@/components/degradation/EmptyState";
@@ -10,7 +11,7 @@ import { Label } from "@/components/ui/label";
 import { api, ApiError } from "@/lib/api";
 import { useAuthStore } from "@/store/auth";
 import { useAuthHydrated } from "@/store/useAuthHydrated";
-import type { Hackathon, Submission } from "@/lib/types";
+import type { Hackathon, HackathonMe, Submission } from "@/lib/types";
 
 // Mirrors `backend/app/pipeline/ingestion.py::_GITHUB_URL_RE` for instant
 // client-side feedback. The server re-validates on submit regardless — this
@@ -84,6 +85,7 @@ export default function SubmitRepositoryPage() {
   const token = useAuthStore((state) => state.token);
 
   const [hackathon, setHackathon] = React.useState<Hackathon | null>(null);
+  const [me, setMe] = React.useState<HackathonMe | null>(null);
   const [loadError, setLoadError] = React.useState<string | null>(null);
   const [repoUrl, setRepoUrl] = React.useState("");
   const [submitError, setSubmitError] = React.useState<string | null>(null);
@@ -102,7 +104,13 @@ export default function SubmitRepositoryPage() {
       .get<Hackathon>(`/api/v1/hackathons/${hackathonId}`)
       .then(setHackathon)
       .catch((err) => setLoadError(err instanceof ApiError ? err.message : "Something went wrong. Try again."));
+    api
+      .get<HackathonMe>(`/api/v1/hackathons/${hackathonId}/me`)
+      .then(setMe)
+      .catch(() => {});
   }, [hasHydrated, token, hackathonId, router]);
+
+  const alreadyHasLiveSubmission = !!me?.submission_status && me.submission_status !== "failed";
 
   async function handleSubmit(event: React.FormEvent) {
     event.preventDefault();
@@ -145,7 +153,22 @@ export default function SubmitRepositoryPage() {
           </div>
         )}
 
-        {!loadError && hackathon && hackathon.status === "active" && (
+        {!loadError && hackathon && hackathon.status === "active" && alreadyHasLiveSubmission && (
+          <div className="mt-s5">
+            <EmptyState
+              title="You've already submitted"
+              message="You can only submit once per hackathon while your submission is in progress or evaluated."
+            />
+            <Link
+              href={`/participant/evaluation/${me?.submission_id}`}
+              className="mt-s4 inline-block rounded-card bg-signal px-s4 py-s2 font-prose text-[13px] font-medium text-txt-inv hover:bg-signal-dim"
+            >
+              View your submission
+            </Link>
+          </div>
+        )}
+
+        {!loadError && hackathon && hackathon.status === "active" && !alreadyHasLiveSubmission && (
           <form onSubmit={handleSubmit} className="mt-s6 flex flex-col gap-s4">
             <div className="flex flex-col gap-s2">
               <Label htmlFor="repo-url">GitHub repository URL</Label>

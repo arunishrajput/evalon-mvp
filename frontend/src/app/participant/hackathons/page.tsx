@@ -8,7 +8,7 @@ import { EmptyState } from "@/components/degradation/EmptyState";
 import { api, ApiError } from "@/lib/api";
 import { useAuthStore } from "@/store/auth";
 import { useAuthHydrated } from "@/store/useAuthHydrated";
-import type { Hackathon, HackathonStatus, PaginatedResponse } from "@/lib/types";
+import type { Hackathon, HackathonMe, HackathonStatus, PaginatedResponse } from "@/lib/types";
 
 const STATUS_COPY: Record<HackathonStatus, { label: string; action: string | null }> = {
   draft: { label: "Not open yet", action: null },
@@ -17,8 +17,19 @@ const STATUS_COPY: Record<HackathonStatus, { label: string; action: string | nul
   finalized: { label: "Finalized", action: null },
 };
 
-function HackathonCard({ hackathon }: { hackathon: Hackathon }) {
+const SUBMISSION_STATUS_LABEL: Record<string, string> = {
+  pending: "Submitted — queued",
+  cloning: "Submitted — cloning",
+  analyzing: "Submitted — analyzing",
+  evaluating: "Submitted — evaluating",
+  completed: "Submitted — evaluated",
+  failed: "Submission failed — you can resubmit",
+};
+
+function HackathonCard({ hackathon, me }: { hackathon: Hackathon; me: HackathonMe | undefined }) {
   const copy = STATUS_COPY[hackathon.status];
+  const hasLiveSubmission = !!me?.submission_status && me.submission_status !== "failed";
+
   return (
     <li className="flex items-center justify-between gap-s4 rounded-card border border-rule bg-ink-50 px-s4 py-s4">
       <div>
@@ -26,9 +37,27 @@ function HackathonCard({ hackathon }: { hackathon: Hackathon }) {
         {hackathon.description && (
           <p className="mt-s1 max-w-[52ch] font-prose text-[13px] leading-[1.5] text-txt-mid">{hackathon.description}</p>
         )}
-        <p className="mt-s2 font-data text-[11px] font-medium uppercase tracking-[0.14em] text-txt-lo">{copy.label}</p>
+        <p className="mt-s2 font-data text-[11px] font-medium uppercase tracking-[0.14em] text-txt-lo">
+          {me?.submission_status ? SUBMISSION_STATUS_LABEL[me.submission_status] : copy.label}
+        </p>
       </div>
-      {copy.action && (
+      {hasLiveSubmission && me?.submission_status === "completed" && (
+        <Link
+          href={`/participant/evaluation/${me.submission_id}`}
+          className="shrink-0 rounded-card border border-rule-strong px-s4 py-s2 font-prose text-[13px] font-medium text-txt-hi hover:bg-ink-100"
+        >
+          View report
+        </Link>
+      )}
+      {hasLiveSubmission && me?.submission_status !== "completed" && (
+        <Link
+          href={`/participant/evaluation/${me.submission_id}`}
+          className="shrink-0 rounded-card border border-rule-strong px-s4 py-s2 font-prose text-[13px] font-medium text-txt-hi hover:bg-ink-100"
+        >
+          View progress
+        </Link>
+      )}
+      {!hasLiveSubmission && copy.action && (
         <Link
           href={`/participant/submit/${hackathon.id}`}
           className="shrink-0 rounded-card bg-signal px-s4 py-s2 font-prose text-[13px] font-medium text-txt-inv hover:bg-signal-dim"
@@ -45,6 +74,7 @@ export default function ParticipantHackathonsPage() {
   const hasHydrated = useAuthHydrated();
   const token = useAuthStore((state) => state.token);
   const [hackathons, setHackathons] = React.useState<Hackathon[] | null>(null);
+  const [meByHackathon, setMeByHackathon] = React.useState<Record<string, HackathonMe>>({});
   const [error, setError] = React.useState<string | null>(null);
 
   React.useEffect(() => {
@@ -55,7 +85,19 @@ export default function ParticipantHackathonsPage() {
     }
     api
       .get<PaginatedResponse<Hackathon>>("/api/v1/hackathons")
-      .then((response) => setHackathons(response.items))
+      .then(async (response) => {
+        setHackathons(response.items);
+        const entries = await Promise.all(
+          response.items.map(async (h) => {
+            try {
+              return [h.id, await api.get<HackathonMe>(`/api/v1/hackathons/${h.id}/me`)] as const;
+            } catch {
+              return null;
+            }
+          }),
+        );
+        setMeByHackathon(Object.fromEntries(entries.filter((e): e is readonly [string, HackathonMe] => e !== null)));
+      })
       .catch((err) => setError(err instanceof ApiError ? err.message : "Something went wrong. Try again."));
   }, [hasHydrated, token, router]);
 
@@ -83,7 +125,7 @@ export default function ParticipantHackathonsPage() {
         {!error && hackathons !== null && hackathons.length > 0 && (
           <ul className="mt-s5 flex flex-col gap-s3">
             {hackathons.map((hackathon) => (
-              <HackathonCard key={hackathon.id} hackathon={hackathon} />
+              <HackathonCard key={hackathon.id} hackathon={hackathon} me={meByHackathon[hackathon.id]} />
             ))}
           </ul>
         )}

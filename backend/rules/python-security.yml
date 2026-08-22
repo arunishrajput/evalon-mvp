@@ -1,0 +1,95 @@
+rules:
+  - id: python-eval-exec-usage
+    languages: [python]
+    severity: WARNING
+    message: >-
+      eval()/exec() executes arbitrary code at runtime — avoid on any input
+      that isn't a fixed, trusted literal.
+    patterns:
+      - pattern-either:
+          - pattern: eval(...)
+          - pattern: exec(...)
+
+  - id: python-os-system
+    languages: [python]
+    severity: WARNING
+    message: >-
+      os.system() runs through a shell with no argument escaping; prefer
+      subprocess.run([...]) with a list of args.
+    patterns:
+      - pattern: os.system(...)
+
+  - id: python-subprocess-shell-true
+    languages: [python]
+    severity: WARNING
+    message: >-
+      subprocess with shell=True is injectable if any part of the command
+      includes untrusted input.
+    patterns:
+      - pattern-either:
+          - pattern: subprocess.run(..., shell=True, ...)
+          - pattern: subprocess.call(..., shell=True, ...)
+          - pattern: subprocess.Popen(..., shell=True, ...)
+
+  - id: python-pickle-load
+    languages: [python]
+    severity: WARNING
+    message: >-
+      pickle.load()/loads() executes arbitrary code when deserializing
+      untrusted data.
+    patterns:
+      - pattern-either:
+          - pattern: pickle.load(...)
+          - pattern: pickle.loads(...)
+
+  - id: python-yaml-unsafe-load
+    languages: [python]
+    severity: WARNING
+    message: >-
+      yaml.load() without Loader=yaml.SafeLoader can construct arbitrary
+      Python objects from untrusted YAML.
+    patterns:
+      - pattern: yaml.load($X)
+
+  - id: python-weak-hash
+    languages: [python]
+    severity: INFO
+    message: >-
+      MD5/SHA1 are broken for integrity/collision resistance — fine for
+      non-adversarial checksums only, not for passwords or signatures.
+    patterns:
+      - pattern-either:
+          - pattern: hashlib.md5(...)
+          - pattern: hashlib.sha1(...)
+
+  - id: python-requests-verify-false
+    languages: [python]
+    severity: WARNING
+    message: >-
+      requests call with verify=False disables TLS certificate validation.
+    patterns:
+      - pattern-either:
+          - pattern: requests.get(..., verify=False, ...)
+          - pattern: requests.post(..., verify=False, ...)
+          - pattern: requests.request(..., verify=False, ...)
+
+  - id: python-flask-debug-true
+    languages: [python]
+    severity: WARNING
+    message: >-
+      Flask app.run(debug=True) exposes the interactive Werkzeug debugger,
+      which allows remote code execution if reachable in production.
+    patterns:
+      - pattern: $APP.run(..., debug=True, ...)
+
+  - id: python-sql-string-format
+    languages: [python]
+    severity: WARNING
+    message: >-
+      Building SQL with an f-string/%-format/.format() instead of
+      parameterized query placeholders risks SQL injection.
+    patterns:
+      - pattern-either:
+          - pattern: $CURSOR.execute(f"...")
+          - pattern: $CURSOR.execute("..." % ...)
+          - pattern: $CURSOR.execute("...".format(...))

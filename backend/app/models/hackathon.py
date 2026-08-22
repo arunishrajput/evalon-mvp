@@ -53,8 +53,10 @@ class Hackathon(Base):
 
     admin: Mapped["User"] = relationship(back_populates="hackathons_admin", foreign_keys=[admin_id])
     criteria: Mapped[list["Criterion"]] = relationship(
-        back_populates="hackathon", lazy="selectin", order_by="Criterion.display_order"
+        back_populates="hackathon", lazy="selectin", order_by="Criterion.display_order", passive_deletes="all"
     )
-    participants: Mapped[list["HackathonParticipant"]] = relationship(back_populates="hackathon")
-    submissions: Mapped[list["Submission"]] = relationship(back_populates="hackathon")
-    stats: Mapped["HackathonStats | None"] = relationship(back_populates="hackathon", uselist=False)
+    participants: Mapped[list["HackathonParticipant"]] = relationship(back_populates="hackathon", passive_deletes="all")
+    submissions: Mapped[list["Submission"]] = relationship(back_populates="hackathon", passive_deletes="all")
+    stats: Mapped["HackathonStats | None"] = relationship(
+        back_populates="hackathon", uselist=False, passive_deletes="all"
+    )

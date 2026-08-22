@@ -118,16 +118,26 @@ class ModelQueueManager:
         current_raw = await self._redis.get(_CURRENT_KEY)
         depth = await self._redis.zcard(_WAITING_KEY)
         ttl_ms = await self._redis.pttl(_LOCK_KEY)
+        current = _decode(current_raw)
+
+        # A holder has claimed `current` via `_redis.set(_CURRENT_KEY, ...)` the
+        # instant it acquires the lock, but Ollama's own `/api/ps` only reports a
+        # model as loaded once it's actually resident — the gap between those two
+        # moments (a cold load, or an evict-then-reload swap when embeddings and
+        # inference can't coexist) is a real "a swap is in progress" signal, not
+        # a guess.
+        loading = current is not None and current not in loaded_models
 
         return {
             "reachable": reachable,
             "models": {"inference": INFERENCE_MODEL, "embedding": EMBEDDING_MODEL},
             "loaded_models": loaded_models,
-            "current": _decode(current_raw),
+            "current": current,
             "holder": _decode(holder_raw),
             "queue_depth": depth,
             "eta_seconds": self._estimate_eta(ttl_ms, depth),
             "embed_coexist": self._embed_coexist,
+            "loading": loading,
         }
 
     async def _probe_ollama(self) -> tuple[bool, list[str]]:

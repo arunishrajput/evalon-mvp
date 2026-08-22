@@ -69,7 +69,15 @@ export default function AdminHackathonsPage() {
 
   return (
     <AdminShell>
-      <h1 className="font-data text-[28px] font-medium leading-[1.2] tracking-[-0.02em] text-txt-hi">Hackathons</h1>
+      <div className="flex items-center justify-between gap-s4">
+        <h1 className="font-data text-[28px] font-medium leading-[1.2] tracking-[-0.02em] text-txt-hi">Hackathons</h1>
+        <Link
+          href="/admin/hackathons/new"
+          className="shrink-0 rounded-card bg-signal px-s4 py-s2 font-prose text-[13px] font-medium text-txt-inv hover:bg-signal-dim"
+        >
+          Create hackathon
+        </Link>
+      </div>
 
       {error && (
         <div className="mt-s5">

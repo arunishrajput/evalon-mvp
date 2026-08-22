@@ -24,7 +24,7 @@ export function TopBar({ hackathonContext }: TopBarProps) {
   };
 
   return (
-    <header className="flex h-14 items-center justify-between border-b border-rule px-s5">
+    <header className="no-print flex h-14 items-center justify-between border-b border-rule px-s5">
       <Link href="/" className="font-data text-[15px] font-medium uppercase tracking-[0.18em] text-txt-hi">
         Evalon
       </Link>

@@ -74,7 +74,15 @@ def run_static_analysis(files: list[FileEntry], *, readme_score: int, settings: 
     if secrets is None:
         secrets = SecretsReport(findings_count=0, findings=[], evidence="Secrets scan failed.")
 
-    semgrep = _safe("semgrep", notes, analyze_semgrep, enabled=settings.enable_semgrep)
+    semgrep = _safe(
+        "semgrep",
+        notes,
+        analyze_semgrep,
+        enabled=settings.enable_semgrep,
+        files=files,
+        rules_dir=settings.semgrep_rules_dir,
+        timeout_seconds=settings.semgrep_timeout_seconds,
+    )
     if semgrep is None:
         semgrep = SemgrepReport(enabled=settings.enable_semgrep, evidence="Semgrep analyzer failed.")
 

@@ -21,7 +21,14 @@ from app.models.submission import Submission
 from app.models.user import User
 from app.schemas.common import PaginatedResponse
 from app.schemas.criterion import CriteriaBulkReplace, CriterionCreate, CriterionResponse
-from app.schemas.hackathon import AdminHackathonResponse, HackathonCreate, HackathonResponse, HackathonStatusUpdate, HackathonUpdate
+from app.schemas.hackathon import (
+    AdminHackathonResponse,
+    HackathonCreate,
+    HackathonMeResponse,
+    HackathonResponse,
+    HackathonStatusUpdate,
+    HackathonUpdate,
+)
 from app.schemas.participant import ParticipantResponse
 from app.schemas.submission import SubmissionResponse
 
@@ -210,6 +217,38 @@ async def join_hackathon(
     await session.commit()
     await session.refresh(participant, attribute_names=["user"])
     return ParticipantResponse.model_validate(participant)
+
+
+@router.get("/{hackathon_id}/me", response_model=HackathonMeResponse)
+async def get_my_hackathon_status(
+    hackathon_id: uuid.UUID,
+    current_user: Annotated[User, Depends(get_current_user)],
+    session: Annotated[AsyncSession, Depends(get_session)],
+) -> HackathonMeResponse:
+    """The authenticated user's own join/submission state for this hackathon."""
+    await _get_hackathon_or_404(session, hackathon_id)
+    joined = (
+        await session.execute(
+            select(HackathonParticipant).where(
+                HackathonParticipant.hackathon_id == hackathon_id,
+                HackathonParticipant.user_id == current_user.id,
+            )
+        )
+    ).scalar_one_or_none() is not None
+
+    latest_submission = (
+        await session.execute(
+            select(Submission)
+            .where(Submission.hackathon_id == hackathon_id, Submission.user_id == current_user.id)
+            .order_by(Submission.attempt.desc())
+        )
+    ).scalars().first()
+
+    return HackathonMeResponse(
+        joined=joined,
+        submission_id=latest_submission.id if latest_submission else None,
+        submission_status=latest_submission.status if latest_submission else None,
+    )
 
 
 @router.get("/{hackathon_id}/participants", response_model=PaginatedResponse[ParticipantResponse])

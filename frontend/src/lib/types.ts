@@ -104,6 +104,12 @@ export interface Hackathon {
   criteria: Criterion[];
 }
 
+export interface HackathonMe {
+  joined: boolean;
+  submission_id: string | null;
+  submission_status: SubmissionStatus | null;
+}
+
 export interface AdminHackathon extends Hackathon {
   participant_count: number;
   submission_count: number;
@@ -344,6 +350,7 @@ export interface ModelStatus {
   queue_depth: number;
   eta_seconds: number;
   embed_coexist: boolean;
+  loading: boolean;
 }
 
 // ── SSE progress events (backend/app/core/events.py, app/jobs/tasks.py, ──

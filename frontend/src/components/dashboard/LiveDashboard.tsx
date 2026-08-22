@@ -15,7 +15,8 @@ const MODEL_STATUS_POLL_MS = 4000;
 
 function deriveQueueState(status: ModelStatus): ModelQueueState {
   if (!status.reachable) return "unreachable";
-  return status.holder ? "in_use" : "idle";
+  if (!status.holder) return "idle";
+  return status.loading ? "loading" : "in_use";
 }
 
 export interface LiveDashboardProps {

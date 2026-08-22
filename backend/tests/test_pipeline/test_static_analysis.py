@@ -158,14 +158,70 @@ def test_analyze_secrets_none_found() -> None:
     assert report.evidence
 
 
-# --- semgrep (disabled by default this phase) --------------------------------
+# --- semgrep ----------------------------------------------------------------
+
+_RULES_DIR = Path(__file__).parent.parent.parent / "rules"
 
 
-def test_analyze_semgrep_disabled_by_default() -> None:
+def test_analyze_semgrep_disabled_when_flag_off() -> None:
     report = analyze_semgrep(enabled=False)
     assert report.enabled is False
     assert report.findings_count == 0
     assert report.evidence
+
+
+def test_analyze_semgrep_reports_not_configured_when_rules_dir_missing(tmp_path: Path) -> None:
+    report = analyze_semgrep(enabled=True, files=[], rules_dir=str(tmp_path / "no-such-dir"))
+    assert report.enabled is True
+    assert report.error == "semgrep_not_configured"
+
+
+def test_analyze_semgrep_no_scannable_files() -> None:
+    report = analyze_semgrep(enabled=True, files=[], rules_dir=str(_RULES_DIR))
+    assert report.enabled is True
+    assert report.findings_count == 0
+    assert report.error is None
+
+
+def test_analyze_semgrep_real_binary_flags_eval_usage(tmp_path: Path) -> None:
+    """End-to-end against the real semgrep binary and the vendored rule pack."""
+    entry = _entry(tmp_path, "danger.py", "def run(cmd):\n    return eval(cmd)\n")
+    report = analyze_semgrep(enabled=True, files=[entry], rules_dir=str(_RULES_DIR), timeout_seconds=30)
+    assert report.error is None
+    assert report.findings_count >= 1
+    assert any("eval" in finding for finding in report.findings)
+
+
+def test_analyze_semgrep_real_binary_clean_file_zero_findings(tmp_path: Path) -> None:
+    entry = _entry(tmp_path, "clean.py", "def add(a: int, b: int) -> int:\n    return a + b\n")
+    report = analyze_semgrep(enabled=True, files=[entry], rules_dir=str(_RULES_DIR), timeout_seconds=30)
+    assert report.error is None
+    assert report.findings_count == 0
+
+
+def test_analyze_semgrep_binary_missing_is_non_fatal(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    import subprocess
+
+    def _raise_not_found(*args: object, **kwargs: object) -> None:
+        raise FileNotFoundError("no such binary")
+
+    monkeypatch.setattr(subprocess, "run", _raise_not_found)
+    entry = _entry(tmp_path, "danger.py", "eval('1')\n")
+    report = analyze_semgrep(enabled=True, files=[entry], rules_dir=str(_RULES_DIR))
+    assert report.error == "semgrep_binary_missing"
+    assert report.findings_count == 0
+
+
+def test_analyze_semgrep_timeout_is_non_fatal(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    import subprocess
+
+    def _raise_timeout(*args: object, **kwargs: object) -> None:
+        raise subprocess.TimeoutExpired(cmd="semgrep", timeout=1)
+
+    monkeypatch.setattr(subprocess, "run", _raise_timeout)
+    entry = _entry(tmp_path, "danger.py", "eval('1')\n")
+    report = analyze_semgrep(enabled=True, files=[entry], rules_dir=str(_RULES_DIR), timeout_seconds=1)
+    assert report.error == "semgrep_timeout"
 
 
 # --- orchestrator resilience --------------------------------------------

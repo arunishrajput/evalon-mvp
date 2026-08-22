@@ -7,7 +7,7 @@ from datetime import datetime
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from app.models.enums import HackathonStatus
+from app.models.enums import HackathonStatus, SubmissionStatus
 from app.schemas.criterion import CriterionResponse
 
 
@@ -72,3 +72,15 @@ class AdminHackathonResponse(HackathonResponse):
 
     participant_count: int = 0
     submission_count: int = 0
+
+
+class HackathonMeResponse(BaseModel):
+    """The authenticated participant's own join/submission state for a hackathon.
+
+    Lets the frontend show "already submitted" upfront instead of only after
+    a failed submit attempt.
+    """
+
+    joined: bool
+    submission_id: uuid.UUID | None = None
+    submission_status: SubmissionStatus | None = None

@@ -39,8 +39,8 @@ class User(Base):
     )
 
     hackathons_admin: Mapped[list["Hackathon"]] = relationship(
-        back_populates="admin", foreign_keys="Hackathon.admin_id"
+        back_populates="admin", foreign_keys="Hackathon.admin_id", passive_deletes="all"
     )
-    participations: Mapped[list["HackathonParticipant"]] = relationship(back_populates="user")
-    submissions: Mapped[list["Submission"]] = relationship(back_populates="user")
-    chat_sessions: Mapped[list["ChatSession"]] = relationship(back_populates="user")
+    participations: Mapped[list["HackathonParticipant"]] = relationship(back_populates="user", passive_deletes="all")
+    submissions: Mapped[list["Submission"]] = relationship(back_populates="user", passive_deletes="all")
+    chat_sessions: Mapped[list["ChatSession"]] = relationship(back_populates="user", passive_deletes="all")

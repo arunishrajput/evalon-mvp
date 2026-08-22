@@ -42,6 +42,17 @@ function formatSubmittedAt(iso: string): string {
   return date.toLocaleString(undefined, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
 }
 
+/** Adds `.printing` (see `globals.css`) so charts skip their mid-print-blank animation, then opens the print dialog. */
+function exportToPdf() {
+  document.body.classList.add("printing");
+  const cleanup = () => {
+    document.body.classList.remove("printing");
+    window.removeEventListener("afterprint", cleanup);
+  };
+  window.addEventListener("afterprint", cleanup);
+  window.print();
+}
+
 /**
  * The report — the most important page in the product (design system §7).
  * `report.scores.by_criterion` is the single source of truth for every
@@ -133,9 +144,14 @@ export default function EvaluationPage() {
             </p>
           </div>
           {submission?.status === "completed" && (
-            <Button variant="outline" size="sm" asChild>
-              <Link href={`/participant/mentor/${submissionId}`}>Talk to your mentor</Link>
-            </Button>
+            <div className="no-print flex items-center gap-s3">
+              <Button variant="outline" size="sm" onClick={exportToPdf}>
+                Export PDF
+              </Button>
+              <Button variant="outline" size="sm" asChild>
+                <Link href={`/participant/mentor/${submissionId}`}>Talk to your mentor</Link>
+              </Button>
+            </div>
           )}
         </header>
 
@@ -158,7 +174,7 @@ export default function EvaluationPage() {
           </section>
         )}
 
-        <section className="mb-s6">
+        <section className="no-print mb-s6">
           <ProgressStream submissionId={submissionId} onTerminal={fetchEvaluation} />
         </section>
 

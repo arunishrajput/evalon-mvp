@@ -41,4 +41,6 @@ class ChatSession(Base):
     user: Mapped["User"] = relationship(back_populates="chat_sessions")
     submission: Mapped["Submission"] = relationship(back_populates="chat_sessions")
     hackathon: Mapped["Hackathon"] = relationship()
-    messages: Mapped[list["ChatMessage"]] = relationship(back_populates="session", lazy="selectin")
+    messages: Mapped[list["ChatMessage"]] = relationship(
+        back_populates="session", lazy="selectin", passive_deletes="all"
+    )

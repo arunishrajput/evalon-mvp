@@ -5,7 +5,10 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { AdminShell } from "@/components/layout/AdminShell";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { EmptyState } from "@/components/degradation/EmptyState";
+import { CriteriaEditor } from "./_components/CriteriaEditor";
 import { HackathonAdminNav } from "./_components/HackathonAdminNav";
 import { api, ApiError } from "@/lib/api";
 import { useAuthStore } from "@/store/auth";
@@ -51,6 +54,11 @@ export default function AdminHackathonDetailPage() {
   const [error, setError] = React.useState<string | null>(null);
   const [actionError, setActionError] = React.useState<string | null>(null);
   const [actionPending, setActionPending] = React.useState(false);
+  const [editing, setEditing] = React.useState(false);
+  const [editTitle, setEditTitle] = React.useState("");
+  const [editDescription, setEditDescription] = React.useState("");
+  const [deleteConfirming, setDeleteConfirming] = React.useState(false);
+  const [deleting, setDeleting] = React.useState(false);
 
   const fetchAll = React.useCallback(() => {
     Promise.all([
@@ -86,6 +94,12 @@ export default function AdminHackathonDetailPage() {
     () => new Map((rankings ?? []).map((r) => [r.submission_id, r])),
     [rankings],
   );
+  const criteriaReady = React.useMemo(() => {
+    const criteria = hackathon?.criteria ?? [];
+    if (criteria.length === 0) return false;
+    const sum = criteria.reduce((total, c) => total + c.weight, 0);
+    return Math.abs(sum - 1.0) <= 0.001;
+  }, [hackathon]);
 
   const unsettledCount = (submissions ?? []).filter((s) => UNSETTLED.includes(s.status)).length;
 
@@ -103,6 +117,39 @@ export default function AdminHackathonDetailPage() {
 
   const finalize = () => runTransition(() => api.post(`/api/v1/hackathons/${hackathonId}/finalize`));
 
+  const startEditing = () => {
+    setEditTitle(hackathon?.title ?? "");
+    setEditDescription(hackathon?.description ?? "");
+    setEditing(true);
+  };
+
+  const saveEdit = (event: React.FormEvent) => {
+    event.preventDefault();
+    setActionPending(true);
+    setActionError(null);
+    api
+      .patch(`/api/v1/hackathons/${hackathonId}`, { title: editTitle, description: editDescription || null })
+      .then(() => {
+        setEditing(false);
+        return fetchAll();
+      })
+      .catch((err) => setActionError(err instanceof ApiError ? err.message : "Something went wrong. Try again."))
+      .finally(() => setActionPending(false));
+  };
+
+  const confirmDelete = () => {
+    setDeleting(true);
+    setActionError(null);
+    api
+      .delete(`/api/v1/hackathons/${hackathonId}`)
+      .then(() => router.push("/admin/hackathons"))
+      .catch((err) => {
+        setActionError(err instanceof ApiError ? err.message : "Something went wrong. Try again.");
+        setDeleting(false);
+        setDeleteConfirming(false);
+      });
+  };
+
   return (
     <AdminShell hackathonContext={hackathon?.title}>
       <HackathonAdminNav hackathonId={hackathonId} />
@@ -115,46 +162,134 @@ export default function AdminHackathonDetailPage() {
 
       {!error && hackathon && (
         <>
-          <header className="flex flex-wrap items-start justify-between gap-s4">
-            <div>
-              <h1 className="font-data text-[28px] font-medium leading-[1.2] tracking-[-0.02em] text-txt-hi">
-                {hackathon.title}
-              </h1>
-              <span
-                className={`mt-s2 inline-block font-data text-[11px] font-medium uppercase tracking-[0.14em] ${STATUS_TONE[hackathon.status]}`}
-              >
-                {STATUS_LABEL[hackathon.status]}
-              </span>
-            </div>
-
-            <div className="flex items-center gap-s3">
-              {hackathon.status === "draft" && (
-                <Button onClick={() => advanceStatus("active")} disabled={actionPending}>
-                  Open for submissions
+          {editing ? (
+            <form onSubmit={saveEdit} className="flex max-w-[480px] flex-col gap-s3">
+              <div className="flex flex-col gap-s2">
+                <Label htmlFor="edit-title">Title</Label>
+                <Input id="edit-title" required value={editTitle} onChange={(e) => setEditTitle(e.target.value)} />
+              </div>
+              <div className="flex flex-col gap-s2">
+                <Label htmlFor="edit-description">Description</Label>
+                <textarea
+                  id="edit-description"
+                  rows={3}
+                  value={editDescription}
+                  onChange={(e) => setEditDescription(e.target.value)}
+                  className="flex w-full rounded-card border border-rule bg-ink-50 px-s3 py-s2 font-prose text-[15px] text-txt-hi focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-signal focus-visible:ring-offset-2 focus-visible:ring-offset-ink-0"
+                />
+              </div>
+              <div className="flex items-center gap-s3">
+                <Button type="submit" disabled={actionPending || !editTitle.trim()}>
+                  Save
                 </Button>
-              )}
-              {hackathon.status === "active" && (
-                <Button onClick={() => advanceStatus("evaluating")} disabled={actionPending}>
-                  Start evaluating
+                <Button type="button" variant="outline" onClick={() => setEditing(false)} disabled={actionPending}>
+                  Cancel
                 </Button>
-              )}
-              {hackathon.status === "evaluating" && (
-                <Button
-                  onClick={finalize}
-                  disabled={actionPending || unsettledCount > 0}
-                  title={unsettledCount > 0 ? `${unsettledCount} submission(s) are still being evaluated.` : undefined}
+              </div>
+            </form>
+          ) : (
+            <header className="flex flex-wrap items-start justify-between gap-s4">
+              <div className="min-w-0">
+                <h1 className="font-data text-[28px] font-medium leading-[1.2] tracking-[-0.02em] text-txt-hi">
+                  {hackathon.title}
+                </h1>
+                <span
+                  className={`mt-s2 inline-block font-data text-[11px] font-medium uppercase tracking-[0.14em] ${STATUS_TONE[hackathon.status]}`}
                 >
-                  Finalize rankings
+                  {STATUS_LABEL[hackathon.status]}
+                </span>
+                {hackathon.description && (
+                  <p className="mt-s2 max-w-[60ch] font-prose text-[13px] leading-[1.5] text-txt-mid">
+                    {hackathon.description}
+                  </p>
+                )}
+              </div>
+
+              <div className="flex flex-wrap items-center gap-s3">
+                {hackathon.status === "draft" && (
+                  <Button
+                    onClick={() => advanceStatus("active")}
+                    disabled={actionPending || !criteriaReady}
+                    title={
+                      !criteriaReady ? "Judging criteria must be set and weighted to sum to 100% first." : undefined
+                    }
+                  >
+                    Open for submissions
+                  </Button>
+                )}
+                {hackathon.status === "active" && (
+                  <Button onClick={() => advanceStatus("evaluating")} disabled={actionPending}>
+                    Start evaluating
+                  </Button>
+                )}
+                {hackathon.status === "evaluating" && (
+                  <Button
+                    onClick={finalize}
+                    disabled={actionPending || unsettledCount > 0}
+                    title={
+                      unsettledCount > 0 ? `${unsettledCount} submission(s) are still being evaluated.` : undefined
+                    }
+                  >
+                    Finalize rankings
+                  </Button>
+                )}
+                <Button type="button" variant="outline" size="sm" onClick={startEditing} disabled={actionPending}>
+                  Edit
                 </Button>
-              )}
-            </div>
-          </header>
+                {deleteConfirming ? (
+                  <div className="flex items-center gap-s2">
+                    <span className="font-prose text-[12px] text-fail">Delete permanently?</span>
+                    <Button type="button" variant="outline" size="sm" onClick={confirmDelete} disabled={deleting}>
+                      {deleting ? "Deleting…" : "Confirm"}
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => setDeleteConfirming(false)}
+                      disabled={deleting}
+                    >
+                      Cancel
+                    </Button>
+                  </div>
+                ) : (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setDeleteConfirming(true)}
+                    disabled={actionPending}
+                  >
+                    Delete
+                  </Button>
+                )}
+              </div>
+            </header>
+          )}
 
           {actionError && (
             <div className="mt-s4">
               <EmptyState title="Couldn't complete that action" message={actionError} tone="fail" />
             </div>
           )}
+
+          <section className="mt-s6">
+            <span className="font-data text-[11px] font-medium uppercase leading-none tracking-[0.14em] text-txt-lo">
+              Judging criteria
+            </span>
+            {hackathon.status !== "draft" && (
+              <p className="mt-s2 max-w-[60ch] font-prose text-[12px] leading-[1.5] text-txt-lo">
+                Criteria lock once a hackathon opens for submissions — changing weights mid-run would invalidate
+                scores already computed against them.
+              </p>
+            )}
+            <CriteriaEditor
+              hackathonId={hackathonId}
+              criteria={hackathon.criteria}
+              locked={hackathon.status !== "draft"}
+              onSaved={fetchAll}
+            />
+          </section>
 
           <section className="mt-s6">
             <span className="font-data text-[11px] font-medium uppercase leading-none tracking-[0.14em] text-txt-lo">

@@ -158,3 +158,22 @@ body {
 .evalon-stage-commit {
   animation: evalon-stage-commit 160ms var(--ease) both;
 }
+
+/* Print/PDF export (cut ladder item 3, built back in): triggered by adding
+   `.printing` to <body> right before `window.print()` — `ScoreRadarChart`'s
+   own `usePrintMode` already watches for this class to disable its
+   mid-animation-prints-blank Recharts SVG (CLAUDE.md trap #8). `.no-print`
+   marks chrome that isn't part of the report itself. */
+@media print {
+  .no-print {
+    display: none !important;
+  }
+
+  body {
+    background: var(--ink-000);
+  }
+
+  main {
+    max-width: 100% !important;
+  }
+}

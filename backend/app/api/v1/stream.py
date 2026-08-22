@@ -12,6 +12,7 @@ from __future__ import annotations
 import asyncio
 import contextlib
 import json
+import uuid
 from collections.abc import AsyncIterator
 
 import structlog
@@ -19,8 +20,13 @@ from fastapi import APIRouter, Query
 from fastapi.responses import StreamingResponse
 
 from app.core.events import TERMINAL_EVENT_TYPES, get_event_bus
-from app.core.exceptions import InvalidCredentialsError
+from app.core.exceptions import InvalidCredentialsError, NotFoundError, PermissionDeniedError
 from app.core.security import decode_token_from_query
+from app.database import async_session_factory
+from app.models.enums import UserRole
+from app.models.hackathon import Hackathon
+from app.models.submission import Submission
+from app.models.user import User
 
 logger = structlog.get_logger("evalon")
 
@@ -70,6 +76,27 @@ async def sse_event_stream(channel: str) -> AsyncIterator[str]:
             await pump_task
 
 
+async def _require_stream_access(submission_id: str, user_id: uuid.UUID) -> None:
+    """The submitter, the owning hackathon's organizer, or a global admin — else raises."""
+    async with async_session_factory() as session:
+        try:
+            submission_uuid = uuid.UUID(submission_id)
+        except ValueError as exc:
+            raise NotFoundError("Submission not found.") from exc
+        submission = await session.get(Submission, submission_uuid)
+        if submission is None:
+            raise NotFoundError("Submission not found.")
+        if submission.user_id == user_id:
+            return
+        user = await session.get(User, user_id)
+        if user is not None and user.role == UserRole.ADMIN:
+            return
+        hackathon = await session.get(Hackathon, submission.hackathon_id)
+        if hackathon is not None and hackathon.admin_id == user_id:
+            return
+        raise PermissionDeniedError("You don't have access to this submission.")
+
+
 @router.get("/{submission_id}/status")
 async def submission_status_stream(
     submission_id: str, token: str | None = Query(default=None)
@@ -79,8 +106,12 @@ async def submission_status_stream(
 
     async def _generator() -> AsyncIterator[str]:
         try:
-            decode_token_from_query(token)
+            user_id = decode_token_from_query(token)
+            await _require_stream_access(submission_id, user_id)
         except InvalidCredentialsError as exc:
+            yield format_sse({"event": "error", "data": {"message": exc.message, "seq": 0}})
+            return
+        except (NotFoundError, PermissionDeniedError) as exc:
             yield format_sse({"event": "error", "data": {"message": exc.message, "seq": 0}})
             return
         async for chunk in sse_event_stream(channel):

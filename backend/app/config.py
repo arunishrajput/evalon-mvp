@@ -43,7 +43,7 @@ class Settings(BaseSettings):
     max_binary_file_mb: int = 1
     github_api_timeout_seconds: float = 5.0
 
-    enable_semgrep: bool = False
+    enable_semgrep: bool = True
     semgrep_timeout_seconds: int = 60
     semgrep_rules_dir: str = "rules"
     complexity_threshold: int = 10

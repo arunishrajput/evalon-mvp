@@ -124,3 +124,42 @@ async def test_admin_hackathons_requires_admin(client: AsyncClient) -> None:
     token = await _register(client, "notadmin@example.com", role="participant")
     response = await client.get("/admin/hackathons", headers=_auth(token))
     assert response.status_code == 403
+
+
+async def test_delete_hackathon_with_criteria_cascades_cleanly(client: AsyncClient) -> None:
+    """Regression test: deleting a hackathon with criteria attached used to 500
+    (SQLAlchemy tried to null the NOT NULL `criteria.hackathon_id` FK instead of
+    letting the DB's own ON DELETE CASCADE run) — see FUTURE_SCOPE.md."""
+    owner_token = await _register(client, "deleteowner@example.com", role="admin")
+    hackathon_id = await _create_hackathon(client, owner_token)
+
+    put_response = await client.put(
+        f"/hackathons/{hackathon_id}/criteria",
+        json={"criteria": [{"name": "Code Quality", "weight": 1.0}]},
+        headers=_auth(owner_token),
+    )
+    assert put_response.status_code == 200
+
+    delete_response = await client.delete(f"/hackathons/{hackathon_id}", headers=_auth(owner_token))
+    assert delete_response.status_code == 204
+
+    get_response = await client.get(f"/hackathons/{hackathon_id}", headers=_auth(owner_token))
+    assert get_response.status_code == 404
+
+
+async def test_get_my_hackathon_status_before_and_after_join(client: AsyncClient) -> None:
+    owner_token = await _register(client, "mestatusowner@example.com", role="admin")
+    hackathon_id = await _create_hackathon(client, owner_token)
+    participant_token = await _register(client, "mestatusjoiner@example.com", role="participant")
+
+    before = await client.get(f"/hackathons/{hackathon_id}/me", headers=_auth(participant_token))
+    assert before.status_code == 200
+    assert before.json() == {"joined": False, "submission_id": None, "submission_status": None}
+
+    join_response = await client.post(f"/hackathons/{hackathon_id}/join", headers=_auth(participant_token))
+    assert join_response.status_code == 201
+
+    after = await client.get(f"/hackathons/{hackathon_id}/me", headers=_auth(participant_token))
+    assert after.status_code == 200
+    assert after.json()["joined"] is True
+    assert after.json()["submission_id"] is None

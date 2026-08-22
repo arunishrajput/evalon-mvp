@@ -76,7 +76,9 @@ class Submission(Base):
 
     hackathon: Mapped["Hackathon"] = relationship(back_populates="submissions")
     user: Mapped["User"] = relationship(back_populates="submissions")
-    evaluation: Mapped["Evaluation | None"] = relationship(back_populates="submission", uselist=False)
-    ranking: Mapped["Ranking | None"] = relationship(back_populates="submission", uselist=False)
-    chat_sessions: Mapped[list["ChatSession"]] = relationship(back_populates="submission")
-    embeddings: Mapped[list["RepoEmbedding"]] = relationship(back_populates="submission")
+    evaluation: Mapped["Evaluation | None"] = relationship(
+        back_populates="submission", uselist=False, passive_deletes="all"
+    )
+    ranking: Mapped["Ranking | None"] = relationship(back_populates="submission", uselist=False, passive_deletes="all")
+    chat_sessions: Mapped[list["ChatSession"]] = relationship(back_populates="submission", passive_deletes="all")
+    embeddings: Mapped[list["RepoEmbedding"]] = relationship(back_populates="submission", passive_deletes="all")

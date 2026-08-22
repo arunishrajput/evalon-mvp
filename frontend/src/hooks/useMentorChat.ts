@@ -68,6 +68,14 @@ export function useMentorChat(submissionId: string | null) {
   const token = useAuthStore((state) => state.token);
   const [state, setState] = React.useState<MentorChatState>(INITIAL_STATE);
   const sessionIdRef = React.useRef<string | null>(null);
+  const cancelledRef = React.useRef(false);
+
+  React.useEffect(
+    () => () => {
+      cancelledRef.current = true;
+    },
+    [],
+  );
 
   React.useEffect(() => {
     if (!submissionId || !token) return;
@@ -116,6 +124,7 @@ export function useMentorChat(submissionId: string | null) {
           `/api/v1/chat/${sessionId}/pending?message_id=${userMessageId}`,
         );
       } catch (err) {
+        if (cancelledRef.current) return;
         setState((prev) => ({
           ...prev,
           composerState: "idle",
@@ -123,11 +132,14 @@ export function useMentorChat(submissionId: string | null) {
         }));
         return;
       }
+      if (cancelledRef.current) return;
       if (result.status === "ready" && result.reply) {
         setState((prev) => ({ ...prev, composerState: "idle", messages: [...prev.messages, result.reply as ChatMessageResponse] }));
         return;
       }
-      setTimeout(() => poll(sessionId, userMessageId), (result.retry_after ?? DEFAULT_RETRY_AFTER_SECONDS) * 1000);
+      setTimeout(() => {
+        if (!cancelledRef.current) poll(sessionId, userMessageId);
+      }, (result.retry_after ?? DEFAULT_RETRY_AFTER_SECONDS) * 1000);
     },
     [],
   );
@@ -154,9 +166,12 @@ export function useMentorChat(submissionId: string | null) {
           },
         );
       } catch {
-        setState((prev) => ({ ...prev, composerState: "idle", error: "Couldn't reach the mentor. Check your connection." }));
+        if (!cancelledRef.current) {
+          setState((prev) => ({ ...prev, composerState: "idle", error: "Couldn't reach the mentor. Check your connection." }));
+        }
         return;
       }
+      if (cancelledRef.current) return;
 
       if (response.status === 202) {
         const queued = (await response.json()) as ChatQueuedResponse;
@@ -178,12 +193,14 @@ export function useMentorChat(submissionId: string | null) {
       await readTokenStream(
         response,
         (token_) => {
+          if (cancelledRef.current) return;
           setState((prev) => ({
             ...prev,
             messages: prev.messages.map((m) => (m.id === STREAMING_MESSAGE_ID ? { ...m, content: m.content + token_ } : m)),
           }));
         },
         (messageId) => {
+          if (cancelledRef.current) return;
           setState((prev) => ({
             ...prev,
             composerState: "idle",
@@ -191,6 +208,7 @@ export function useMentorChat(submissionId: string | null) {
           }));
         },
       );
+      if (cancelledRef.current) return;
       // Safety net: a connection dropped mid-stream never called `onDone` above.
       setState((prev) => (prev.composerState === "sending" ? { ...prev, composerState: "idle" } : prev));
     },

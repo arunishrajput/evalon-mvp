@@ -45,4 +45,6 @@ class Evaluation(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=text("now()"))
 
     submission: Mapped["Submission"] = relationship(back_populates="evaluation")
-    agent_results: Mapped[list["AgentResult"]] = relationship(back_populates="evaluation", lazy="selectin")
+    agent_results: Mapped[list["AgentResult"]] = relationship(
+        back_populates="evaluation", lazy="selectin", passive_deletes="all"
+    )

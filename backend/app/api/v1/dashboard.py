@@ -20,8 +20,9 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
+from app.api.v1.rankings import _require_rankings_visible
 from app.api.v1.stream import SSE_HEADERS, format_sse, sse_event_stream
-from app.core.exceptions import InvalidCredentialsError, NotFoundError, PermissionDeniedError
+from app.core.exceptions import InvalidCredentialsError, NotFoundError
 from app.core.security import decode_token_from_query
 from app.database import async_session_factory, get_session
 from app.dependencies import get_current_user, require_admin, require_hackathon_owner
@@ -107,19 +108,12 @@ async def compare_submissions(
     if hackathon is None:
         raise NotFoundError("Hackathon not found.")
 
-    is_owner_or_admin = current_user.role == UserRole.ADMIN or hackathon.admin_id == current_user.id
-    if not is_owner_or_admin:
-        show_before = bool((hackathon.settings or {}).get("show_rankings_before_finalization", False))
-        any_finalized = await session.scalar(
-            select(Ranking.finalized).where(Ranking.hackathon_id == hackathon_id).limit(1)
-        )
-        if not show_before and not any_finalized:
-            raise PermissionDeniedError("Comparison isn't public until the organizer finalizes rankings.")
-
-    ids = [s.strip() for s in submission_ids.split(",") if s.strip()][:_MAX_COMPARE]
     ranking_rows = (
         await session.execute(select(Ranking).where(Ranking.hackathon_id == hackathon_id))
     ).scalars().all()
+    _require_rankings_visible(hackathon, current_user, ranking_rows)
+
+    ids = [s.strip() for s in submission_ids.split(",") if s.strip()][:_MAX_COMPARE]
     ranking_by_submission = {str(r.submission_id): r for r in ranking_rows}
 
     submissions_out = []
