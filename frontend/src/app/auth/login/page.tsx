@@ -58,7 +58,7 @@ export default function LoginPage() {
       </form>
       <p className="mt-s4 font-prose text-[13px] text-txt-mid">
         No account?{" "}
-        <Link href="/auth/register" className="text-signal hover:underline">
+        <Link href="/auth/register" className="font-semibold text-pop-dim hover:underline">
           Register
         </Link>
       </p>

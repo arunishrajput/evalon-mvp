@@ -28,7 +28,7 @@ export function TechStackBars({ techStackFrequency }: TechStackBarsProps) {
           </span>
           <div className="h-[10px] flex-1 overflow-hidden rounded-chip bg-rule">
             <div
-              className="h-full bg-signal transition-[width] duration-slow ease-evalon"
+              className="h-full bg-pop transition-[width] duration-slow ease-evalon"
               style={{ width: `${(count / max) * 100}%` }}
             />
           </div>

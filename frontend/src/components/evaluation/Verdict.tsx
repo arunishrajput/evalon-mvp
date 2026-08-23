@@ -49,19 +49,23 @@ export function Verdict({ label, score, evidence, derivation, size = "default", 
   const displayScore = useCountUp(clamped, COUNT_UP_MS);
   const toneText = derivation === "ai" ? "text-signal" : "text-warn";
   const toneBg = derivation === "ai" ? "bg-signal" : "bg-warn";
+  const toneGlow = derivation === "ai" ? "var(--signal-glow)" : "var(--warn-wash)";
 
   return (
     <EvidencePopover label={label} score={clamped} evidence={evidence} derivation={derivation} onExpand={onExpand}>
-      <div className={cn("rounded-card border border-rule bg-ink-50", CARD_PADDING[size])}>
-        <div className="border-b border-rule pb-s2">
+      <div
+        className={cn("evalon-stamp rounded-card border-2 border-rule bg-ink-50", CARD_PADDING[size])}
+        style={{ "--stamp-color": toneGlow } as React.CSSProperties}
+      >
+        <div className="border-b-2 border-rule pb-s2">
           <span className="font-data text-[11px] font-medium uppercase leading-none tracking-[0.14em] text-txt-mid">
             {label}
           </span>
         </div>
 
-        <div className={cn("font-data mt-s3 font-medium", SCORE_TEXT[size], toneText)}>{displayScore.toFixed(1)}</div>
+        <div className={cn("font-display mt-s3 font-bold", SCORE_TEXT[size], toneText)}>{displayScore.toFixed(1)}</div>
 
-        <div className={cn("relative mt-s2 w-full overflow-hidden bg-rule", RULE_HEIGHT[size])}>
+        <div className={cn("relative mt-s2 w-full overflow-hidden rounded-full bg-rule", RULE_HEIGHT[size])}>
           <div
             className={cn("evalon-verdict-rule-fill absolute inset-y-0 left-0", toneBg)}
             style={{ width: `${clamped}%` }}

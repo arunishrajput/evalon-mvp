@@ -18,7 +18,7 @@ export function HackathonAdminNav({ hackathonId }: { hackathonId: string }) {
 
   return (
     <MotionConfig reducedMotion="user">
-      <nav className="mb-s6 flex items-center gap-s5 border-b border-rule">
+      <nav className="mb-s6 flex items-center gap-s2 rounded-chip border-2 border-rule bg-ink-50 p-1">
         {tabs.map((tab) => {
           const active = pathname === tab.href;
           return (
@@ -26,19 +26,19 @@ export function HackathonAdminNav({ hackathonId }: { hackathonId: string }) {
               key={tab.href}
               href={tab.href}
               className={cn(
-                "relative -mb-px px-s1 py-s3 font-data text-[11px] font-medium uppercase tracking-[0.14em] text-txt-lo transition-colors duration-fast",
-                "hover:text-txt-mid",
-                active && "text-txt-hi",
+                "relative rounded-chip px-s4 py-s2 font-data text-[11px] font-medium uppercase tracking-[0.14em] text-txt-lo transition-colors duration-fast",
+                "hover:text-txt-hi",
+                active && "text-txt-inv",
               )}
             >
-              {tab.label}
               {active && (
                 <motion.span
                   layoutId="admin-nav-underline"
-                  className="absolute inset-x-0 -bottom-px h-[2px] bg-cta"
+                  className="absolute inset-0 -z-10 rounded-chip bg-pop shadow-[2px_2px_0_0_var(--pop2-glow)]"
                   transition={{ duration: 0.3, ease: [0.2, 0.8, 0.2, 1] }}
                 />
               )}
+              {tab.label}
             </Link>
           );
         })}

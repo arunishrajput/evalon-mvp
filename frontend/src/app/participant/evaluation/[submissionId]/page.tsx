@@ -146,7 +146,7 @@ export default function EvaluationPage() {
             <div className="relative z-10">
               <header className="mb-s6 flex flex-wrap items-start justify-between gap-s4">
                 <div>
-                  <h1 className="font-data text-[28px] font-medium leading-[1.2] tracking-[-0.02em] text-txt-hi">
+                  <h1 className="font-display text-[32px] font-bold leading-[1.15] tracking-[-0.02em] text-txt-hi">
                     Evaluation
                   </h1>
                   <p className="mt-s1 font-data text-[13px] text-txt-lo">
@@ -226,7 +226,7 @@ export default function EvaluationPage() {
                     {report.tech_stack.map((tech) => (
                       <li
                         key={tech}
-                        className="rounded-chip border border-rule-strong px-s2 py-s1 font-data text-[11px] uppercase leading-none tracking-[0.1em] text-txt-mid transition-colors duration-fast ease-evalon hover:border-signal hover:text-txt-hi"
+                        className="rounded-chip border-2 border-rule-strong px-s3 py-s1 font-data text-[11px] uppercase leading-none tracking-[0.1em] text-txt-mid transition-colors duration-fast ease-evalon hover:border-pop hover:text-txt-hi"
                       >
                         {tech}
                       </li>
@@ -293,7 +293,7 @@ export default function EvaluationPage() {
                         initial={{ opacity: 0, y: 8 }}
                         animate={{ opacity: 1, y: 0 }}
                         transition={{ duration: 0.25, delay: index * 0.05, ease: [0.2, 0.8, 0.2, 1] }}
-                        className="rounded-card border border-rule bg-ink-50 p-s4 transition-colors duration-fast ease-evalon hover:border-rule-strong"
+                        className="rounded-card border-2 border-rule bg-ink-50 p-s4 transition-colors duration-base ease-evalon hover:border-pop"
                       >
                         <span
                           className={`font-data text-[11px] font-medium uppercase leading-none tracking-[0.14em] ${PRIORITY_CLASS[rec.priority]}`}

@@ -5,6 +5,7 @@ import { useParams, useRouter } from "next/navigation";
 import { motion, MotionConfig } from "framer-motion";
 import { AdminShell } from "@/components/layout/AdminShell";
 import { Button } from "@/components/ui/button";
+import { LoadingBlip } from "@/components/ui/loading-blip";
 import { EmptyState } from "@/components/degradation/EmptyState";
 import { Verdict } from "@/components/evaluation/Verdict";
 import { HackathonAdminNav } from "../_components/HackathonAdminNav";
@@ -156,7 +157,7 @@ export default function AdminHackathonRankingsPage() {
       {error && <EmptyState title="Couldn't load rankings" message={error} tone="fail" />}
 
       {!error && rankings === null && (
-        <p className="font-data text-[11px] font-medium uppercase tracking-[0.14em] text-txt-lo">Loading…</p>
+        <LoadingBlip />
       )}
 
       {!error && rankings !== null && rankings.length === 0 && (
@@ -171,7 +172,7 @@ export default function AdminHackathonRankingsPage() {
               initial={{ opacity: 0, y: 8 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.35, ease: [0.2, 0.8, 0.2, 1] }}
-              className="mb-s4 rounded-card border border-rule-strong bg-ink-50 px-s3 py-s3"
+              className="mb-s4 rounded-card border-2 border-warn-dim bg-warn-wash px-s4 py-s3"
             >
               <p className="font-data text-[11px] font-medium uppercase tracking-[0.14em] text-warn">
                 Reviewing before publish
@@ -215,10 +216,10 @@ export default function AdminHackathonRankingsPage() {
             </div>
           </div>
 
-          <div className="overflow-x-auto rounded-card border border-rule">
+          <div className="overflow-x-auto rounded-card border-2 border-rule">
             <table className="w-full border-collapse">
               <thead>
-                <tr className="border-b border-rule text-left">
+                <tr className="border-b-2 border-rule text-left">
                   <th className="px-s3 py-s2" />
                   <th className="px-s3 py-s2 font-data text-[11px] font-medium uppercase tracking-[0.14em] text-txt-lo">
                     Rank
@@ -289,7 +290,7 @@ export default function AdminHackathonRankingsPage() {
                           {r.manual_override && (
                             <span
                               title={`The algorithm ranked this #${r.computed_rank}`}
-                              className="rounded-chip border border-rule-strong px-s1 py-[1px] font-data text-[9px] font-medium uppercase leading-none tracking-[0.1em] text-warn"
+                              className="evalon-sticker rounded-chip bg-pop px-s2 py-[1px] font-data text-[9px] font-bold uppercase leading-none tracking-[0.1em] text-txt-inv"
                             >
                               Manual
                             </span>
@@ -333,7 +334,7 @@ export default function AdminHackathonRankingsPage() {
                       })}
                       <td className="px-s3 py-s3">
                         {r.percentile !== null && (
-                          <span className="rounded-chip border border-rule-strong px-s2 py-s1 font-data text-[11px] font-medium uppercase leading-none tracking-[0.14em] text-txt-mid">
+                          <span className="rounded-chip border-2 border-rule-strong px-s2 py-s1 font-data text-[11px] font-medium uppercase leading-none tracking-[0.14em] text-txt-mid">
                             {percentileLabel(r.percentile)}
                           </span>
                         )}

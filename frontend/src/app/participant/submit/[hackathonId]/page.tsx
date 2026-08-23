@@ -152,7 +152,7 @@ export default function SubmitRepositoryPage() {
         <main className="relative overflow-hidden">
           <AuroraBackdrop variant="ambient" />
           <div className="relative z-10 mx-auto max-w-[480px] px-s5 py-s8">
-            <h1 className="font-prose text-[24px] font-semibold leading-[1.3] text-txt-hi">Submit repository</h1>
+            <h1 className="font-display text-[28px] font-bold leading-[1.2] text-txt-hi">Submit repository</h1>
 
             {loadError && (
               <div className="mt-s5">
@@ -213,7 +213,7 @@ export default function SubmitRepositoryPage() {
                       animate={{ opacity: 1, y: 0, height: "auto" }}
                       exit={{ opacity: 0, height: 0 }}
                       transition={{ duration: 0.25, ease: [0.2, 0.8, 0.2, 1] }}
-                      className="overflow-hidden rounded-card border border-rule bg-ink-50 px-s4 py-s3"
+                      className="overflow-hidden rounded-card border-2 border-pop bg-ink-50 px-s4 py-s3"
                     >
                       <p className="font-prose text-[15px] font-medium text-txt-hi">{preview.fullName}</p>
                       {preview.description && (

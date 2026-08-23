@@ -56,7 +56,7 @@ export function EvidencePopover({ label, score, evidence, derivation, onExpand, 
           </span>
           {derivation === "fallback" && <AgentAbstainedBadge />}
         </div>
-        <div className="mt-s2 font-data text-[20px] font-medium leading-none tracking-[-0.01em] text-txt-hi">
+        <div className="mt-s2 font-display text-[22px] font-bold leading-none tracking-[-0.01em] text-txt-hi">
           {score.toFixed(1)} <span className="text-[13px] font-normal text-txt-lo">/ 100</span>
         </div>
         <div className="my-s3 h-px bg-rule" />
@@ -76,7 +76,7 @@ export function EvidencePopover({ label, score, evidence, derivation, onExpand, 
             <button
               type="button"
               onClick={onExpand}
-              className="group font-prose text-[13px] leading-[1.55] text-signal hover:underline"
+              className="group font-prose text-[13px] font-semibold leading-[1.55] text-pop-dim hover:underline"
             >
               View full analysis{" "}
               <span className="inline-block transition-transform duration-fast ease-evalon group-hover:translate-x-0.5">

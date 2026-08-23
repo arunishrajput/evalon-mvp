@@ -12,11 +12,13 @@ import { ReconnectingStrip } from "@/components/degradation/ReconnectingStrip";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { LoadingBlip } from "@/components/ui/loading-blip";
+import { BugSquashGame } from "@/components/evaluation/BugSquashGame";
 
 function Section({ title, note, children }: { title: string; note?: string; children: React.ReactNode }) {
   return (
     <section className="mt-s8">
-      <div className="border-b border-rule pb-s2">
+      <div className="border-b-2 border-rule pb-s2">
         <h2 className="font-data text-[11px] font-medium uppercase tracking-[0.14em] text-txt-lo">{title}</h2>
         {note && <p className="mt-s1 font-prose text-[13px] text-txt-mid">{note}</p>}
       </div>
@@ -34,12 +36,12 @@ const MODEL_QUEUE_STATES: { state: ModelQueueState; queuedCount?: number; etaSec
 ];
 
 const TYPE_SCALE: { role: string; className: string; sample: string }[] = [
-  { role: "score-hero", className: "font-data text-[72px] leading-[0.9] tracking-[-0.03em] font-medium", sample: "84.2" },
-  { role: "score-lg", className: "font-data text-[40px] leading-none tracking-[-0.02em] font-medium", sample: "78.3" },
-  { role: "score-sm", className: "font-data text-[20px] leading-none tracking-[-0.01em] font-medium", sample: "62.0" },
-  { role: "display", className: "font-data text-[28px] leading-[1.2] tracking-[-0.02em] font-medium", sample: "Hackathon Name" },
-  { role: "h1", className: "font-prose text-[24px] leading-[1.3] tracking-[-0.01em] font-semibold", sample: "Section heading" },
-  { role: "h2", className: "font-prose text-[18px] leading-[1.4] font-semibold", sample: "Card heading" },
+  { role: "score-hero", className: "font-display text-[72px] leading-[0.9] tracking-[-0.03em] font-bold", sample: "84.2" },
+  { role: "score-lg", className: "font-display text-[40px] leading-none tracking-[-0.02em] font-bold", sample: "78.3" },
+  { role: "score-sm", className: "font-display text-[20px] leading-none tracking-[-0.01em] font-bold", sample: "62.0" },
+  { role: "display", className: "font-display text-[28px] leading-[1.2] tracking-[-0.02em] font-bold", sample: "Hackathon Name" },
+  { role: "h1", className: "font-display text-[24px] leading-[1.3] tracking-[-0.01em] font-bold", sample: "Section heading" },
+  { role: "h2", className: "font-display text-[18px] leading-[1.4] font-bold", sample: "Card heading" },
   { role: "body", className: "font-prose text-[15px] leading-[1.6]", sample: "Narrative, evidence prose. Max 68ch." },
   { role: "label", className: "font-data text-[11px] leading-none tracking-[0.14em] uppercase font-medium", sample: "Eyebrow label" },
   { role: "data", className: "font-data text-[13px] leading-[1.4]", sample: "13 complex functions" },
@@ -62,7 +64,7 @@ export default function KitchenSinkPage() {
   return (
     <AppShell hackathonContext="Kitchen Sink">
       <main className="mx-auto max-w-[1000px] px-s5 py-s6">
-        <h1 className="font-prose text-[24px] font-semibold text-txt-hi">/dev/kitchen-sink</h1>
+        <h1 className="font-display text-[28px] font-bold text-txt-hi">/dev/kitchen-sink</h1>
         <p className="mt-s2 max-w-[68ch] font-prose text-[15px] leading-[1.6] text-txt-mid">
           Every component this phase built, in every state. ProgressStream (Phase 11), the mentor composer
           (Phase 14), and the leaderboard/comparison cards (Phase 12–13) aren't built yet — their matching
@@ -85,7 +87,7 @@ export default function KitchenSinkPage() {
         <Section title="Typography scale">
           <div className="flex flex-col gap-s3">
             {TYPE_SCALE.map((row) => (
-              <div key={row.role} className="flex items-baseline gap-s5 border-b border-rule pb-s3">
+              <div key={row.role} className="flex items-baseline gap-s5 border-b-2 border-rule pb-s3">
                 <span className="w-[100px] shrink-0 whitespace-nowrap font-data text-[11px] uppercase tracking-[0.14em] text-txt-lo">
                   {row.role}
                 </span>
@@ -181,11 +183,25 @@ export default function KitchenSinkPage() {
         </Section>
 
         <Section title="SSE dropped" note="Inline strip — auto-retry, no user action.">
-          <ReconnectingStrip className="rounded-card border border-warn-dim" />
+          <ReconnectingStrip className="rounded-card border-2 border-warn-dim" />
+        </Section>
+
+        <Section title="LoadingBlip" note="Replaces every plain 'Loading…' text row in the app.">
+          <div className="flex flex-col gap-s3">
+            <LoadingBlip />
+            <LoadingBlip label="Fetching rankings" />
+          </div>
+        </Section>
+
+        <Section
+          title="BugSquashGame"
+          note="Mounted inside ProgressStream while an evaluation is actively running — click a bug before it wanders off."
+        >
+          <BugSquashGame className="max-w-[420px]" />
         </Section>
 
         <Section title="Admin rail">
-          <div className="flex h-[220px] border border-rule">
+          <div className="flex h-[220px] rounded-card border-2 border-rule">
             <AdminRail />
             <div className="flex-1 p-s4 font-prose text-[13px] text-txt-mid">Admin route content mounts here.</div>
           </div>

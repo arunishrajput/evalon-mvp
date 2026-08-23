@@ -128,7 +128,7 @@ export function CriteriaEditor({
         {criteria.map((c) => (
           <li
             key={c.id}
-            className="flex items-center justify-between gap-s3 rounded-card border border-rule bg-ink-50 px-s3 py-s2"
+            className="flex items-center justify-between gap-s3 rounded-card border-2 border-rule bg-ink-50 px-s4 py-s2"
           >
             <div className="min-w-0">
               <p className="truncate font-prose text-[13px] text-txt-hi">{c.name}</p>
@@ -153,7 +153,7 @@ export function CriteriaEditor({
             <motion.div
               key={index}
               variants={rowItem}
-              className="rounded-card border border-rule bg-ink-50 p-s3 transition-colors duration-fast ease-evalon hover:border-rule-strong"
+              className="rounded-card border-2 border-rule bg-ink-50 p-s4 transition-colors duration-base ease-evalon hover:border-pop"
             >
               <div className="grid grid-cols-1 gap-s3 sm:grid-cols-[2fr_1fr_1.4fr_auto]">
                 <div className="flex flex-col gap-s1">
@@ -184,7 +184,7 @@ export function CriteriaEditor({
                     value={row.agentId}
                     onChange={(e) => updateRow(index, { agentId: e.target.value })}
                     className={cn(
-                      "h-10 rounded-card border bg-ink-50 px-s2 font-prose text-[13px] text-txt-hi",
+                      "h-11 rounded-2xl border-2 bg-ink-50 px-s3 font-prose text-[13px] text-txt-hi",
                       dup ? "border-fail" : "border-rule",
                     )}
                   >

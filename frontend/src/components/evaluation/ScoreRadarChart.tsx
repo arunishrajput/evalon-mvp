@@ -98,7 +98,7 @@ export function ScoreRadarChart({ data, className }: ScoreRadarChartProps) {
       initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.35, ease: [0.2, 0.8, 0.2, 1] }}
-      className={cn("rounded-card border border-rule bg-ink-50 p-s5", className)}
+      className={cn("rounded-card border-2 border-rule bg-ink-50 p-s5", className)}
     >
       <div style={{ width: "100%", maxWidth: isMobile ? "100%" : 600, height: isMobile ? 320 : 400 }}>
         <ResponsiveContainer width="100%" height="100%">

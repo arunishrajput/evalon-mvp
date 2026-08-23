@@ -64,13 +64,13 @@ export function ModelQueueIndicator({ state, queuedCount, etaSeconds, label, exp
         initial={{ opacity: 0, y: 6 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.25, ease: [0.2, 0.8, 0.2, 1] }}
-        className={cn("rounded-card border border-rule bg-ink-50 p-s4", className)}
+        className={cn("rounded-card border-2 border-rule bg-ink-50 p-s4", className)}
       >
         <div className="flex items-center gap-s2">
-          <span className={cn("h-[6px] w-[6px] shrink-0 rounded-full", DOT_CLASS[state])} />
+          <span className={cn("h-[8px] w-[8px] shrink-0 rounded-full", DOT_CLASS[state])} />
           <span className={LABEL_CLASS}>{text}</span>
         </div>
-        <dl className="mt-s3 flex flex-col gap-s2 border-t border-rule pt-s3">
+        <dl className="mt-s3 flex flex-col gap-s2 border-t-2 border-rule pt-s3">
           <div className="flex items-center justify-between gap-s3">
             <dt className={LABEL_CLASS}>Current model</dt>
             <dd className={cn(VALUE_CLASS, "truncate")}>{expanded.currentModel ?? "None loaded"}</dd>
@@ -98,11 +98,11 @@ export function ModelQueueIndicator({ state, queuedCount, etaSeconds, label, exp
       animate={{ opacity: 1, x: 0 }}
       transition={{ duration: 0.25, ease: [0.2, 0.8, 0.2, 1] }}
       className={cn(
-        "fixed bottom-s5 right-s5 z-40 flex w-[220px] items-center gap-s2 rounded-card border border-rule bg-ink-100 px-s3 py-s2",
+        "fixed bottom-s5 right-s5 z-40 flex w-[220px] items-center gap-s2 rounded-card border-2 border-rule bg-ink-100 px-s3 py-s2 shadow-[3px_3px_0_0_var(--violet-glow)]",
         className,
       )}
     >
-      <span className={cn("h-[6px] w-[6px] shrink-0 rounded-full", DOT_CLASS[state])} />
+      <span className={cn("h-[8px] w-[8px] shrink-0 rounded-full", DOT_CLASS[state])} />
       <span className={cn(LABEL_CLASS, "text-txt-mid")}>{text}</span>
     </motion.div>
   );

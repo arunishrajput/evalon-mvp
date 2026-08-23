@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { motion, MotionConfig, type Variants } from "framer-motion";
 import { AdminShell } from "@/components/layout/AdminShell";
 import { Button } from "@/components/ui/button";
+import { LoadingBlip } from "@/components/ui/loading-blip";
 import { EmptyState } from "@/components/degradation/EmptyState";
 import { api, ApiError } from "@/lib/api";
 import { useAuthStore } from "@/store/auth";
@@ -41,17 +42,18 @@ function HackathonRow({ hackathon }: { hackathon: AdminHackathon }) {
     <motion.li variants={listItem} whileHover={{ y: -2 }} transition={{ duration: 0.2, ease: [0.2, 0.8, 0.2, 1] }}>
       <Link
         href={`/admin/hackathons/${hackathon.id}`}
-        className="flex items-center justify-between gap-s4 rounded-card border border-rule bg-ink-50 px-s4 py-s4 transition-colors duration-fast ease-evalon hover:border-rule-strong hover:bg-ink-100"
+        className="evalon-stamp flex items-center justify-between gap-s4 rounded-card border-2 border-rule bg-ink-50 px-s5 py-s4 hover:border-pop hover:bg-ink-100"
+        style={{ "--stamp-color": "var(--cyan-glow)" } as React.CSSProperties}
       >
         <div className="min-w-0">
-          <p className="truncate font-prose text-[18px] font-semibold text-txt-hi">{hackathon.title}</p>
+          <p className="truncate font-display text-[18px] font-bold text-txt-hi">{hackathon.title}</p>
           <p className="mt-s1 font-data text-[13px] text-txt-lo">
             {hackathon.participant_count} participant{hackathon.participant_count === 1 ? "" : "s"} ·{" "}
             {hackathon.submission_count} submission{hackathon.submission_count === 1 ? "" : "s"}
           </p>
         </div>
         <span
-          className={`shrink-0 font-data text-[11px] font-medium uppercase tracking-[0.14em] ${STATUS_TONE[hackathon.status]}`}
+          className={`shrink-0 rounded-chip border-2 border-current px-s3 py-s1 font-data text-[11px] font-medium uppercase tracking-[0.14em] ${STATUS_TONE[hackathon.status]}`}
         >
           {STATUS_LABEL[hackathon.status]}
         </span>
@@ -83,7 +85,7 @@ export default function AdminHackathonsPage() {
     <AdminShell>
       <MotionConfig reducedMotion="user">
         <div className="flex items-center justify-between gap-s4">
-          <h1 className="font-data text-[28px] font-medium leading-[1.2] tracking-[-0.02em] text-txt-hi">Hackathons</h1>
+          <h1 className="font-display text-[32px] font-bold leading-[1.15] tracking-[-0.02em] text-txt-hi">Hackathons</h1>
           <Button asChild>
             <Link href="/admin/hackathons/new">Create hackathon</Link>
           </Button>
@@ -96,7 +98,7 @@ export default function AdminHackathonsPage() {
         )}
 
         {!error && hackathons === null && (
-          <p className="mt-s5 font-data text-[11px] font-medium uppercase tracking-[0.14em] text-txt-lo">Loading…</p>
+          <LoadingBlip className="mt-s5" />
         )}
 
         {!error && hackathons !== null && hackathons.length === 0 && (

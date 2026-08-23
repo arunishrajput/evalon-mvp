@@ -25,14 +25,14 @@ export function DegradedBanner({ title = "Partial evaluation.", message, onLearn
       initial={{ opacity: 0, y: -6 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.3, ease: [0.2, 0.8, 0.2, 1] }}
-      className={cn("w-full rounded-card border border-warn-dim bg-warn-wash px-s4 py-s3", className)}
+      className={cn("w-full rounded-card border-2 border-warn-dim bg-warn-wash px-s4 py-s3", className)}
     >
       <p className="font-prose text-[15px] leading-[1.6] text-txt-hi">
         <span className="font-semibold">{title}</span> {message}
         {onLearnMore && (
           <>
             {" "}
-            <button type="button" onClick={onLearnMore} className="text-signal hover:underline">
+            <button type="button" onClick={onLearnMore} className="font-semibold text-pop-dim hover:underline">
               What this means →
             </button>
           </>

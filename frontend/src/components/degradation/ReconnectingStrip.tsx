@@ -22,7 +22,7 @@ export function ReconnectingStrip({ className }: ReconnectingStripProps) {
       animate={{ opacity: 1, height: "auto" }}
       transition={{ duration: 0.2, ease: [0.2, 0.8, 0.2, 1] }}
       className={cn(
-        "flex items-center gap-s2 border-b border-warn-dim bg-warn-wash px-s3 py-s2",
+        "flex items-center gap-s2 border-b-2 border-warn-dim bg-warn-wash px-s3 py-s2",
         className,
       )}
     >

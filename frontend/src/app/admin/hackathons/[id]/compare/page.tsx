@@ -5,6 +5,7 @@ import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { motion, MotionConfig } from "framer-motion";
 import { AdminShell } from "@/components/layout/AdminShell";
 import { EmptyState } from "@/components/degradation/EmptyState";
+import { LoadingBlip } from "@/components/ui/loading-blip";
 import { Verdict } from "@/components/evaluation/Verdict";
 import { HackathonAdminNav } from "../_components/HackathonAdminNav";
 import { api, ApiError } from "@/lib/api";
@@ -73,7 +74,7 @@ function CompareContent({ hackathonId }: { hackathonId: string }) {
       {error && <EmptyState title="Couldn't load the comparison" message={error} tone="fail" />}
 
       {submissionIds && !error && !compare && (
-        <p className="font-data text-[11px] font-medium uppercase tracking-[0.14em] text-txt-lo">Loading…</p>
+        <LoadingBlip />
       )}
 
       {submissionIds && !error && compare && submissions.length === 0 && (
@@ -170,7 +171,7 @@ function CompareContent({ hackathonId }: { hackathonId: string }) {
                       {s.tech_stack.map((tech) => (
                         <li
                           key={tech}
-                          className="rounded-chip border border-rule-strong px-s2 py-s1 font-data text-[11px] uppercase leading-none tracking-[0.1em] text-txt-mid"
+                          className="rounded-chip border-2 border-rule-strong px-s2 py-s1 font-data text-[11px] uppercase leading-none tracking-[0.1em] text-txt-mid"
                         >
                           {tech}
                         </li>

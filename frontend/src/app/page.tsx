@@ -22,17 +22,20 @@ const heroItem: Variants = {
 
 const HOW_IT_WORKS = [
   {
-    n: "01",
+    mark: "clone",
+    color: "var(--signal)",
     name: "Clone",
     body: "Evalon clones the public repository. Nothing is installed or executed — only read.",
   },
   {
-    n: "02",
+    mark: "grep",
+    color: "var(--pop2)",
     name: "Analyze",
     body: "Static analysis measures complexity, structure, and coverage. Three specialized agents interpret what those measurements mean.",
   },
   {
-    n: "03",
+    mark: "diff",
+    color: "var(--pop)",
     name: "Explain",
     body: "Every score ships with the two findings that produced it.",
   },
@@ -49,16 +52,26 @@ export default function Home() {
 
           <div className="relative z-10 mx-auto max-w-[1280px] px-s5 py-s9">
             <motion.div variants={heroContainer} initial="hidden" animate="show">
-              <div className="mx-auto max-w-[68ch] text-center">
+              <div className="mx-auto max-w-[72ch] text-center">
+                <motion.span
+                  variants={heroItem}
+                  className="evalon-sticker inline-block rounded-chip bg-pop px-s4 py-s2 font-data text-[11px] font-bold uppercase tracking-[0.14em] text-txt-inv shadow-[3px_3px_0_0_var(--pop2-glow)]"
+                >
+                  No vibes. Just receipts.
+                </motion.span>
                 <motion.h1
                   variants={heroItem}
-                  className="font-prose text-[28px] font-semibold leading-[1.3] tracking-[-0.01em] text-txt-hi sm:text-[32px]"
+                  className="mt-s5 font-display text-[38px] font-bold leading-[1.08] tracking-[-0.02em] text-txt-hi sm:text-[54px]"
                 >
-                  Every score traces to <span className="bg-aurora bg-clip-text text-transparent">evidence</span> in
-                  the repository.
+                  Every score traces to{" "}
+                  <span className="bg-aurora bg-clip-text text-transparent">evidence</span> in the repository.
                 </motion.h1>
-                <motion.p variants={heroItem} className="mt-s4 font-prose text-[15px] leading-[1.6] text-txt-mid">
-                  Evalon reads every hackathon submission the way a senior engineer would — and shows its working.
+                <motion.p
+                  variants={heroItem}
+                  className="mx-auto mt-s4 max-w-[52ch] font-prose text-[17px] leading-[1.6] text-txt-mid"
+                >
+                  Evalon reads every hackathon submission the way a senior engineer would — three AI agents, zero
+                  hand-waving, and a receipt for every point awarded.
                 </motion.p>
 
                 <motion.div variants={heroItem} className="mt-s6 flex items-center justify-center gap-s3">
@@ -90,7 +103,7 @@ export default function Home() {
                   aria-hidden="true"
                   className="absolute -inset-6 -z-10 rounded-modal bg-[var(--signal-glow)] opacity-40 blur-[60px]"
                 />
-                <p className="mb-s3 text-center font-data text-[11px] font-medium uppercase tracking-[0.14em] text-txt-lo">
+                <p className="evalon-sticker mb-s4 inline-block rounded-chip border-2 border-rule-strong bg-ink-50 px-s3 py-s1 font-data text-[11px] font-medium uppercase tracking-[0.14em] text-txt-lo">
                   Example reading
                 </p>
                 <Verdict
@@ -108,17 +121,27 @@ export default function Home() {
               whileInView="show"
               viewport={{ once: true, amount: 0.3 }}
               variants={heroContainer}
-              className="mx-auto mt-s9 max-w-[880px]"
+              className="mx-auto mt-s9 max-w-[960px]"
             >
               <p className="mb-s5 text-center font-data text-[11px] font-medium uppercase tracking-[0.14em] text-txt-lo">
                 How it works
               </p>
-              <div className="grid gap-s4 sm:grid-cols-3">
-                {HOW_IT_WORKS.map((step) => (
-                  <motion.div key={step.n} variants={heroItem} className="rounded-card border border-rule bg-ink-50 p-s5">
-                    <span className="font-data text-[13px] font-medium text-signal">{step.n}</span>
-                    <h3 className="mt-s2 font-data text-[13px] font-medium uppercase tracking-[0.14em] text-txt-hi">
-                      {step.name}
+              <div className="grid gap-s5 sm:grid-cols-3">
+                {HOW_IT_WORKS.map((step, i) => (
+                  <motion.div
+                    key={step.name}
+                    variants={heroItem}
+                    className="evalon-stamp rounded-card border-2 border-rule bg-ink-50 p-s5"
+                    style={{ "--stamp-color": `${step.color}55` } as React.CSSProperties}
+                  >
+                    <span
+                      className="inline-block rounded-chip px-s2 py-[2px] font-data text-[11px] font-bold"
+                      style={{ backgroundColor: `${step.color}22`, color: step.color }}
+                    >
+                      {step.mark}()
+                    </span>
+                    <h3 className="mt-s3 font-display text-[18px] font-bold text-txt-hi">
+                      {i + 1}. {step.name}
                     </h3>
                     <p className="mt-s2 font-prose text-[15px] leading-[1.6] text-txt-mid">{step.body}</p>
                   </motion.div>

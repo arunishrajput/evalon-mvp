@@ -15,7 +15,7 @@ export function AgentAbstainedBadge({ className }: { className?: string }) {
       animate={{ opacity: 1, scale: 1 }}
       transition={{ duration: 0.2, ease: [0.2, 0.8, 0.2, 1] }}
       className={cn(
-        "inline-flex items-center rounded-chip border border-warn px-s2 py-s1",
+        "inline-flex items-center rounded-chip border-2 border-warn px-s3 py-s1",
         "font-data text-[11px] font-medium uppercase leading-none tracking-[0.14em] text-warn",
         className,
       )}

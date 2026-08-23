@@ -6,6 +6,7 @@ import { MotionConfig } from "framer-motion";
 import { AppShell } from "@/components/layout/AppShell";
 import { AuroraBackdrop } from "@/components/layout/AuroraBackdrop";
 import { EmptyState } from "@/components/degradation/EmptyState";
+import { LoadingBlip } from "@/components/ui/loading-blip";
 import { LeaderboardRow } from "@/components/leaderboard/LeaderboardRow";
 import { api, ApiError } from "@/lib/api";
 import { pairEvidence } from "@/lib/utils";
@@ -71,7 +72,7 @@ export default function ParticipantLeaderboardPage() {
         <main className="relative overflow-hidden">
           <AuroraBackdrop variant="subtle" />
           <div className="relative z-10 mx-auto max-w-[720px] px-s5 py-s8">
-            <h1 className="font-data text-[28px] font-medium leading-[1.2] tracking-[-0.02em] text-txt-hi">
+            <h1 className="font-display text-[32px] font-bold leading-[1.15] tracking-[-0.02em] text-txt-hi">
               Leaderboard
             </h1>
 
@@ -88,7 +89,7 @@ export default function ParticipantLeaderboardPage() {
             )}
 
             {!locked && !error && rankings === null && (
-              <p className="mt-s5 font-data text-[11px] font-medium uppercase tracking-[0.14em] text-txt-lo">Loading…</p>
+              <LoadingBlip className="mt-s5" />
             )}
 
             {!locked && !error && rankings !== null && rankings.length === 0 && (
@@ -98,7 +99,7 @@ export default function ParticipantLeaderboardPage() {
             )}
 
             {!locked && !error && rankings !== null && rankings.length > 0 && (
-              <div className="mt-s5 overflow-hidden rounded-card border border-rule">
+              <div className="mt-s5 flex flex-col gap-s2">
                 {sortedRankings.map((r) => {
                   const isMine = r.submission_id === mySubmissionId;
                   return (

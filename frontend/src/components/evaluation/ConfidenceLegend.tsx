@@ -23,9 +23,9 @@ export function ConfidenceLegend() {
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, amount: 0.4 }}
       transition={{ duration: 0.35, ease: [0.2, 0.8, 0.2, 1] }}
-      className="relative overflow-hidden rounded-card border border-rule bg-ink-50 px-s4 py-s3"
+      className="relative overflow-hidden rounded-card border-2 border-rule bg-ink-50 px-s4 py-s3"
     >
-      <div aria-hidden="true" className="absolute inset-x-0 top-0 h-[2px] bg-aurora opacity-60" />
+      <div aria-hidden="true" className="absolute inset-x-0 top-0 h-[3px] bg-aurora opacity-70" />
       <span className="font-data text-[11px] font-medium uppercase leading-none tracking-[0.14em] text-txt-lo">
         What the colors mean
       </span>

@@ -55,7 +55,7 @@ export default function NewHackathonPage() {
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.4, ease: [0.2, 0.8, 0.2, 1] }}
       >
-      <h1 className="font-data text-[28px] font-medium leading-[1.2] tracking-[-0.02em] text-txt-hi">
+      <h1 className="font-display text-[32px] font-bold leading-[1.15] tracking-[-0.02em] text-txt-hi">
         Create hackathon
       </h1>
       <p className="mt-s2 max-w-[52ch] font-prose text-[13px] leading-[1.5] text-txt-mid">
@@ -83,7 +83,7 @@ export default function NewHackathonPage() {
             value={description}
             onChange={(event) => setDescription(event.target.value)}
             placeholder="What are participants building, and for whom?"
-            className="flex w-full rounded-card border border-rule bg-ink-50 px-s3 py-s2 font-prose text-[15px] text-txt-hi placeholder:text-txt-lo focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-signal focus-visible:ring-offset-2 focus-visible:ring-offset-ink-0"
+            className="flex w-full rounded-2xl border-2 border-rule bg-ink-50 px-s4 py-s2 font-prose text-[15px] text-txt-hi placeholder:text-txt-lo transition-colors duration-base ease-evalon hover:border-rule-strong focus-visible:outline-none focus-visible:border-pop focus-visible:ring-2 focus-visible:ring-pop-wash"
           />
         </div>
 
@@ -104,7 +104,7 @@ export default function NewHackathonPage() {
             type="checkbox"
             checked={showRankingsEarly}
             onChange={(event) => setShowRankingsEarly(event.target.checked)}
-            className="h-4 w-4 rounded-sm border-rule accent-signal"
+            className="h-4 w-4 rounded-sm border-rule accent-pop"
           />
           Show rankings to participants before finalizing
         </label>

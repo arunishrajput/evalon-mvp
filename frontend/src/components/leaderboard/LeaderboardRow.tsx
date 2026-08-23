@@ -61,8 +61,8 @@ export function LeaderboardRow({
       whileHover={{ y: -1 }}
       transition={{ duration: 0.25, ease: [0.2, 0.8, 0.2, 1] }}
       className={cn(
-        "flex items-center gap-s4 border-b border-rule py-s3 pl-s3 pr-s4 transition-colors duration-fast ease-evalon hover:bg-ink-50",
-        isCurrentUser && "border-l-2 border-l-signal bg-signal-wash hover:bg-signal-wash",
+        "flex items-center gap-s4 rounded-card border-2 border-transparent py-s3 pl-s3 pr-s4 transition-all duration-base ease-evalon hover:border-rule hover:bg-ink-50",
+        isCurrentUser && "border-signal bg-signal-wash hover:bg-signal-wash",
         className,
       )}
     >
@@ -77,15 +77,19 @@ export function LeaderboardRow({
         />
       )}
       {/* Rank is ordinal position, not a confidence-legend color — the top-3
-          gradient is purely decorative celebration, never applied to a score. */}
-      <span
-        className={cn(
-          "w-[48px] shrink-0 font-data text-[20px] font-medium leading-none tracking-[-0.01em]",
-          isPodium ? "bg-aurora bg-clip-text text-transparent" : "text-txt-hi",
-        )}
-      >
-        {rank}
-      </span>
+          medal sticker is purely decorative celebration, never applied to a score. */}
+      {isPodium ? (
+        <span
+          className="evalon-sticker flex h-[40px] w-[48px] shrink-0 items-center justify-center rounded-chip bg-pop font-display text-[18px] font-bold text-txt-inv shadow-[2px_2px_0_0_var(--pop2-glow)]"
+          aria-hidden="true"
+        >
+          {rank === 1 ? "🏆" : rank}
+        </span>
+      ) : (
+        <span className="w-[48px] shrink-0 text-center font-data text-[20px] font-medium leading-none tracking-[-0.01em] text-txt-hi">
+          {rank}
+        </span>
+      )}
       <div className="min-w-0 flex-1">
         {/* A `<Link>`, not a wrapper around the whole row — Verdict below is itself a `<button>` trigger, and a button can't nest inside an anchor. */}
         {href ? (
@@ -100,7 +104,7 @@ export function LeaderboardRow({
         )}
       </div>
       {percentile !== null && (
-        <span className="shrink-0 rounded-chip border border-rule-strong px-s2 py-s1 font-data text-[11px] font-medium uppercase leading-none tracking-[0.14em] text-txt-mid">
+        <span className="shrink-0 rounded-chip border-2 border-rule-strong px-s3 py-s1 font-data text-[11px] font-medium uppercase leading-none tracking-[0.14em] text-txt-mid">
           {percentileLabel(percentile)}
         </span>
       )}

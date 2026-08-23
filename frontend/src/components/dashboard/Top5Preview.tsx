@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { EmptyState } from "@/components/degradation/EmptyState";
+import { cn } from "@/lib/utils";
 import type { Top5PreviewEntry } from "@/lib/types";
 
 export interface Top5PreviewProps {
@@ -23,9 +24,16 @@ export function Top5Preview({ entries }: Top5PreviewProps) {
         <li key={entry.submission_id}>
           <Link
             href={`/participant/evaluation/${entry.submission_id}`}
-            className="flex items-center gap-s3 rounded-card px-s2 py-s2 transition-colors hover:bg-ink-100"
+            className="flex items-center gap-s3 rounded-chip px-s3 py-s2 transition-all duration-fast ease-evalon hover:translate-x-[2px] hover:bg-ink-100"
           >
-            <span className="w-[20px] shrink-0 font-data text-[13px] tabular-nums text-txt-lo">{entry.rank}</span>
+            <span
+              className={cn(
+                "flex h-[22px] w-[22px] shrink-0 items-center justify-center rounded-chip font-data text-[11px] font-bold tabular-nums",
+                entry.rank <= 3 ? "bg-pop text-txt-inv" : "text-txt-lo",
+              )}
+            >
+              {entry.rank}
+            </span>
             <span className="min-w-0 flex-1 truncate font-prose text-[13px] text-txt-hi">
               {entry.repo_name ?? "Untitled repository"}
             </span>

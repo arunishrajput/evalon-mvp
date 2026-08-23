@@ -5,6 +5,7 @@ import { cn } from "@/lib/utils";
 import { useEvaluationStream } from "@/hooks/useEvaluationStream";
 import { EmptyState } from "@/components/degradation/EmptyState";
 import { ReconnectingStrip } from "@/components/degradation/ReconnectingStrip";
+import { BugSquashGame } from "./BugSquashGame";
 import type { AgentCompleteEventData, ProgressEventData, TerminalEventData, TerminalEventType } from "@/lib/types";
 
 export interface ProgressStreamProps {
@@ -218,7 +219,7 @@ export function ProgressStream({ submissionId, className, onTerminal }: Progress
     <div
       role="status"
       aria-live={stream.terminal ? "assertive" : "polite"}
-      className={cn("rounded-card border border-rule bg-ink-50", className)}
+      className={cn("rounded-card border-2 border-rule bg-ink-50", className)}
     >
       {stream.connection === "reconnecting" && <ReconnectingStrip />}
 
@@ -244,6 +245,7 @@ export function ProgressStream({ submissionId, className, onTerminal }: Progress
               <StageRow key={row.id} row={row} index={index} />
             ))}
           </ul>
+          {!stream.terminal && <BugSquashGame className="mt-s3" />}
           {stream.terminal && (
             <button
               type="button"

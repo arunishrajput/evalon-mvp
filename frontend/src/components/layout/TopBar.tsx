@@ -10,8 +10,8 @@ export interface TopBarProps {
 }
 
 /**
- * 56px top bar: EVALON wordmark left, hackathon context centered, user menu
- * right, one hairline beneath — design system §7.
+ * 64px top bar: EVALON wordmark (rotated sticker mark) left, hackathon
+ * context centered, user menu right, one hairline beneath.
  */
 export function TopBar({ hackathonContext }: TopBarProps) {
   const router = useRouter();
@@ -24,16 +24,18 @@ export function TopBar({ hackathonContext }: TopBarProps) {
   };
 
   return (
-    <header className="no-print flex h-14 items-center justify-between border-b border-rule px-s5">
-      <Link
-        href="/"
-        className="font-data text-[15px] font-medium uppercase tracking-[0.18em] text-txt-hi transition-colors duration-fast ease-evalon hover:text-signal"
-      >
-        Evalon
+    <header className="no-print flex h-16 items-center justify-between border-b-2 border-rule bg-ink-0/80 px-s5 backdrop-blur">
+      <Link href="/" className="group flex items-center gap-s2">
+        <span className="evalon-sticker flex h-8 w-8 items-center justify-center rounded-chip bg-pop text-[13px] font-bold text-txt-inv shadow-[2px_2px_0_0_var(--pop2-glow)]">
+          E
+        </span>
+        <span className="font-display text-[17px] font-bold tracking-tight text-txt-hi transition-colors duration-fast ease-evalon group-hover:text-pop">
+          Evalon
+        </span>
       </Link>
 
       {hackathonContext && (
-        <span className="font-data text-[11px] font-medium uppercase tracking-[0.14em] text-txt-mid">
+        <span className="hidden rounded-chip border-2 border-rule bg-ink-50 px-s4 py-s1 font-data text-[11px] font-medium uppercase tracking-[0.14em] text-txt-mid sm:inline-block">
           {hackathonContext}
         </span>
       )}
@@ -41,23 +43,29 @@ export function TopBar({ hackathonContext }: TopBarProps) {
       <nav className="flex items-center gap-s4">
         {user ? (
           <>
-            <span className="font-data text-[11px] font-medium uppercase tracking-[0.14em] text-txt-mid">
+            <span className="hidden font-data text-[11px] font-medium uppercase tracking-[0.14em] text-txt-mid sm:inline">
               {user.full_name ?? user.email} · {user.role}
             </span>
             <button
               type="button"
               onClick={handleLogout}
-              className="font-prose text-[13px] text-txt-mid transition-colors hover:text-txt-hi"
+              className="rounded-chip border-2 border-transparent px-s3 py-s1 font-prose text-[13px] font-medium text-txt-mid transition-all duration-fast ease-evalon hover:border-rule-strong hover:text-txt-hi"
             >
               Log out
             </button>
           </>
         ) : (
           <>
-            <Link href="/auth/login" className="font-prose text-[13px] text-txt-mid transition-colors hover:text-txt-hi">
+            <Link
+              href="/auth/login"
+              className="rounded-chip px-s3 py-s1 font-prose text-[13px] font-medium text-txt-mid transition-colors hover:text-txt-hi"
+            >
               Log in
             </Link>
-            <Link href="/auth/register" className="font-prose text-[13px] text-signal hover:underline">
+            <Link
+              href="/auth/register"
+              className="rounded-chip bg-pop px-s4 py-s2 font-prose text-[13px] font-semibold text-txt-inv shadow-[3px_3px_0_0_var(--pop2-glow)] transition-all duration-fast ease-evalon hover:-translate-y-0.5 hover:shadow-[5px_5px_0_0_var(--pop2-glow)]"
+            >
               Register
             </Link>
           </>

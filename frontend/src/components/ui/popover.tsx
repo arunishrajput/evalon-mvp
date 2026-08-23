@@ -18,8 +18,8 @@ const PopoverContent = React.forwardRef<
       align={align}
       sideOffset={sideOffset}
       className={cn(
-        "evalon-popover-content z-50 w-80 rounded-modal border border-rule-strong bg-ink-200 p-4 outline-none",
-        "shadow-[0_8px_24px_rgba(0,0,0,.6)]",
+        "evalon-popover-content z-50 w-80 rounded-modal border-2 border-rule-strong bg-ink-200 p-4 outline-none",
+        "shadow-[6px_6px_0_0_var(--violet-glow)]",
         className,
       )}
       {...props}

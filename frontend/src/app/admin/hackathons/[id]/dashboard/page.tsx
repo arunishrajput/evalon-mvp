@@ -5,6 +5,7 @@ import { useParams, useRouter } from "next/navigation";
 import { motion, MotionConfig } from "framer-motion";
 import { AdminShell } from "@/components/layout/AdminShell";
 import { EmptyState } from "@/components/degradation/EmptyState";
+import { LoadingBlip } from "@/components/ui/loading-blip";
 import { LiveDashboard } from "@/components/dashboard/LiveDashboard";
 import { HackathonAdminNav } from "../_components/HackathonAdminNav";
 import { api, ApiError } from "@/lib/api";
@@ -47,7 +48,7 @@ export default function AdminHackathonDashboardPage() {
       {error && <EmptyState title="Couldn't load the dashboard" message={error} tone="fail" />}
 
       {!error && !initialStats && (
-        <p className="font-data text-[11px] font-medium uppercase tracking-[0.14em] text-txt-lo">Loading…</p>
+        <LoadingBlip />
       )}
 
       {!error && initialStats && (

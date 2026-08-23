@@ -101,7 +101,7 @@ export function LiveDashboard({ hackathonId, initialStats }: LiveDashboardProps)
   return (
     <MotionConfig reducedMotion="user">
     <div className="flex flex-col gap-s6">
-      {connection === "reconnecting" && <ReconnectingStrip className="rounded-card border border-warn-dim" />}
+      {connection === "reconnecting" && <ReconnectingStrip className="rounded-card border-2 border-warn-dim" />}
 
       <motion.div
         variants={statRow}
@@ -127,7 +127,7 @@ export function LiveDashboard({ hackathonId, initialStats }: LiveDashboardProps)
       </motion.div>
 
       <div className="grid gap-s5 lg:grid-cols-2">
-        <div className="rounded-card border border-rule bg-ink-50 p-s4 transition-colors duration-fast ease-evalon hover:border-rule-strong">
+        <div className="rounded-card border-2 border-rule bg-ink-50 p-s4 transition-colors duration-base ease-evalon hover:border-pop">
           <span className="font-data text-[11px] font-medium uppercase leading-none tracking-[0.14em] text-txt-lo">
             <span aria-hidden="true" className="mr-s2 inline-block h-[6px] w-[6px] rounded-full bg-aurora align-middle" />
             Score distribution
@@ -137,7 +137,7 @@ export function LiveDashboard({ hackathonId, initialStats }: LiveDashboardProps)
           </div>
         </div>
 
-        <div className="rounded-card border border-rule bg-ink-50 p-s4 transition-colors duration-fast ease-evalon hover:border-rule-strong">
+        <div className="rounded-card border-2 border-rule bg-ink-50 p-s4 transition-colors duration-base ease-evalon hover:border-pop">
           <span className="font-data text-[11px] font-medium uppercase leading-none tracking-[0.14em] text-txt-lo">
             <span aria-hidden="true" className="mr-s2 inline-block h-[6px] w-[6px] rounded-full bg-aurora align-middle" />
             Tech stack frequency
@@ -149,7 +149,7 @@ export function LiveDashboard({ hackathonId, initialStats }: LiveDashboardProps)
       </div>
 
       <div className="grid gap-s5 lg:grid-cols-2">
-        <div className="rounded-card border border-rule bg-ink-50 p-s4 transition-colors duration-fast ease-evalon hover:border-rule-strong">
+        <div className="rounded-card border-2 border-rule bg-ink-50 p-s4 transition-colors duration-base ease-evalon hover:border-pop">
           <span className="font-data text-[11px] font-medium uppercase leading-none tracking-[0.14em] text-txt-lo">
             <span aria-hidden="true" className="mr-s2 inline-block h-[6px] w-[6px] rounded-full bg-aurora align-middle" />
             Top 5

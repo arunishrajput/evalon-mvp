@@ -7,6 +7,7 @@ import { motion, MotionConfig, type Variants } from "framer-motion";
 import { AppShell } from "@/components/layout/AppShell";
 import { AuroraBackdrop } from "@/components/layout/AuroraBackdrop";
 import { Button } from "@/components/ui/button";
+import { LoadingBlip } from "@/components/ui/loading-blip";
 import { EmptyState } from "@/components/degradation/EmptyState";
 import { api, ApiError } from "@/lib/api";
 import { useAuthStore } from "@/store/auth";
@@ -50,7 +51,8 @@ function HackathonCard({ hackathon, me }: { hackathon: Hackathon; me: HackathonM
     <motion.li
       variants={listItem}
       whileHover={{ y: -2 }}
-      className="flex items-center justify-between gap-s4 rounded-card border border-rule bg-ink-50 px-s4 py-s4 transition-colors duration-fast ease-evalon hover:border-rule-strong"
+      className="evalon-stamp flex items-center justify-between gap-s4 rounded-card border-2 border-rule bg-ink-50 px-s5 py-s4 hover:border-pop"
+      style={{ "--stamp-color": "var(--violet-glow)" } as React.CSSProperties}
     >
       <div>
         <p className="font-prose text-[15px] font-medium text-txt-hi">{hackathon.title}</p>
@@ -125,7 +127,7 @@ export default function ParticipantHackathonsPage() {
         <main className="relative overflow-hidden">
           <AuroraBackdrop variant="ambient" />
           <div className="relative z-10 mx-auto max-w-[720px] px-s5 py-s8">
-            <h1 className="font-prose text-[24px] font-semibold leading-[1.3] text-txt-hi">Hackathons</h1>
+            <h1 className="font-display text-[28px] font-bold leading-[1.2] text-txt-hi">Hackathons</h1>
 
             {error && (
               <div className="mt-s5">
@@ -134,7 +136,7 @@ export default function ParticipantHackathonsPage() {
             )}
 
             {!error && hackathons === null && (
-              <p className="mt-s5 font-data text-[11px] font-medium uppercase tracking-[0.14em] text-txt-lo">Loading…</p>
+              <LoadingBlip className="mt-s5" />
             )}
 
             {!error && hackathons !== null && hackathons.length === 0 && (

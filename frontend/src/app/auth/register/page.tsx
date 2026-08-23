@@ -77,10 +77,10 @@ export default function RegisterPage() {
                 type="button"
                 onClick={() => setRole(option.value)}
                 className={cn(
-                  "flex-1 rounded-card border px-s3 py-s2 font-prose text-[13px] transition-colors",
+                  "flex-1 rounded-chip border-2 px-s3 py-s2 font-prose text-[13px] font-medium transition-all duration-base ease-evalon",
                   role === option.value
-                    ? "border-signal bg-signal-wash text-txt-hi"
-                    : "border-rule text-txt-mid hover:text-txt-hi",
+                    ? "border-pop bg-pop text-txt-inv shadow-[2px_2px_0_0_var(--pop2-glow)]"
+                    : "border-rule text-txt-mid hover:border-rule-strong hover:text-txt-hi",
                 )}
               >
                 {option.label}
@@ -95,7 +95,7 @@ export default function RegisterPage() {
       </form>
       <p className="mt-s4 font-prose text-[13px] text-txt-mid">
         Already have an account?{" "}
-        <Link href="/auth/login" className="text-signal hover:underline">
+        <Link href="/auth/login" className="font-semibold text-pop-dim hover:underline">
           Log in
         </Link>
       </p>

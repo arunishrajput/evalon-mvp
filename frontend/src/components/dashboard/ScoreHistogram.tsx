@@ -40,7 +40,7 @@ export function ScoreHistogram({ scoreDistribution }: ScoreHistogramProps) {
             tickLine={false}
           />
           <YAxis hide allowDecimals={false} />
-          <Bar dataKey="count" fill="var(--signal)" radius={[2, 2, 0, 0]} isAnimationActive={false} />
+          <Bar dataKey="count" fill="var(--signal)" radius={[6, 6, 0, 0]} isAnimationActive={false} />
         </BarChart>
       </ResponsiveContainer>
     </div>

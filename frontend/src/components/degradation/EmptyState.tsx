@@ -38,7 +38,7 @@ export function EmptyState({ title, message, tone = "graphite", action, classNam
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.3, ease: [0.2, 0.8, 0.2, 1] }}
       className={cn(
-        "flex flex-col items-center gap-s2 rounded-card border bg-ink-50 px-s6 py-s8 text-center",
+        "flex flex-col items-center gap-s2 rounded-card border-2 border-dashed bg-ink-50 px-s6 py-s8 text-center",
         TONE_BORDER[tone],
         className,
       )}
@@ -49,14 +49,14 @@ export function EmptyState({ title, message, tone = "graphite", action, classNam
       <p className="max-w-[42ch] font-prose text-[15px] leading-[1.6] text-txt-mid">{message}</p>
       {action &&
         (action.href ? (
-          <a href={action.href} className="font-prose text-[13px] text-signal transition-colors hover:underline">
+          <a href={action.href} className="font-prose text-[13px] font-semibold text-pop-dim transition-colors hover:underline">
             {action.label}
           </a>
         ) : (
           <button
             type="button"
             onClick={action.onClick}
-            className="font-prose text-[13px] text-signal transition-colors hover:underline"
+            className="font-prose text-[13px] font-semibold text-pop-dim transition-colors hover:underline"
           >
             {action.label}
           </button>

@@ -44,10 +44,10 @@ export function AgentResultCard({ agentLabel, score, evidence, derivation, resul
       initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.3, ease: [0.2, 0.8, 0.2, 1] }}
-      className="rounded-card border border-rule bg-ink-50 p-s5 transition-colors duration-fast ease-evalon hover:border-rule-strong"
+      className="rounded-card border-2 border-rule bg-ink-50 p-s5 transition-colors duration-base ease-evalon hover:border-pop"
     >
       <div className="flex flex-wrap items-center justify-between gap-s3">
-        <h2 className="font-prose text-[18px] font-semibold leading-[1.4] text-txt-hi">{agentLabel}</h2>
+        <h2 className="font-display text-[19px] font-bold leading-[1.3] text-txt-hi">{agentLabel}</h2>
         <div className="flex items-center gap-s3">
           {result.abstained && <AgentAbstainedBadge />}
           <Verdict label={agentLabel} score={score} evidence={evidence} derivation={derivation} size="compact" />
@@ -73,7 +73,7 @@ export function AgentResultCard({ agentLabel, score, evidence, derivation, resul
             {result.evidence.map((item, index) => (
               <li key={`${item.finding}-${index}`} className="flex flex-wrap items-baseline gap-s2">
                 <span className="font-prose text-[13px] leading-[1.55] text-txt-mid">{item.finding}</span>
-                <span className="rounded-chip border border-rule-strong px-s2 py-s1 font-data text-[11px] uppercase leading-none tracking-[0.1em] text-txt-lo">
+                <span className="rounded-chip border-2 border-rule-strong px-s2 py-s1 font-data text-[11px] uppercase leading-none tracking-[0.1em] text-txt-lo">
                   {item.impact}
                 </span>
                 {item.file_ref && (

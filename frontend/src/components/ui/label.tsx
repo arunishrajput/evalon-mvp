@@ -11,7 +11,7 @@ const Label = React.forwardRef<
   <LabelPrimitive.Root
     ref={ref}
     className={cn(
-      "font-data text-[11px] font-medium uppercase leading-none tracking-[0.14em] text-txt-mid",
+      "font-data text-[11px] font-medium uppercase leading-none tracking-[0.14em] text-pop-dim",
       className,
     )}
     {...props}

@@ -3,24 +3,25 @@
 @tailwind utilities;
 
 :root {
-  /* ── Surfaces: cool near-black, four steps ────────────────── */
-  --ink-000: #07080a; /* page */
-  --ink-050: #0e1013; /* surface / card */
-  --ink-100: #14171c; /* raised: popovers, active rows */
-  --ink-200: #1b1f26; /* overlay: modals, tooltips */
+  /* ── Surfaces: deep violet-black, four steps ──────────────── */
+  --ink-000: #0b0a12; /* page */
+  --ink-050: #131220; /* surface / card */
+  --ink-100: #1b1930; /* raised: popovers, active rows */
+  --ink-200: #262140; /* overlay: modals, tooltips */
 
   /* ── Rules: structure is hairlines, not shadows ───────────── */
-  --rule: #23282f;
-  --rule-strong: #333a44;
+  --rule: #2c2846;
+  --rule-strong: #3d3860;
   --rule-signal: rgba(59, 130, 246, 0.35);
 
   /* ── Text ─────────────────────────────────────────────────── */
-  --text-hi: #e8eaed;
-  --text-mid: #9aa3ae;
-  --text-lo: #646c78;
-  --text-inv: #0e1013;
+  --text-hi: #f1eefc;
+  --text-mid: #a79fc4;
+  --text-lo: #726a94;
+  --text-inv: #131220;
 
-  /* ── Signal blue: AI-derived, evidence-backed ─────────────── */
+  /* ── Signal blue: AI-derived, evidence-backed. Score-semantic —
+     never repurposed for decoration. ───────────────────────── */
   --signal: #3b82f6;
   --signal-dim: #2563eb;
   --signal-wash: rgba(59, 130, 246, 0.12);
@@ -39,11 +40,10 @@
   --ok: #34d399;
   --ok-wash: rgba(52, 211, 153, 0.1);
 
-  /* ── Violet + Cyan: decorative accent, hero/marketing surfaces only.
-     Never on score numbers, evidence text, or degradation states — the
-     confidence-legend colors above remain the only score-encoding palette
-     (design system §1, §4, §6, amended v3.1). ──────────────────────────── */
-  --violet-400: #a78bfa; /* lighter stop — used only inside --gradient-cta, for text-on-fill contrast headroom */
+  /* ── Violet + Cyan: AI-accent, decorative surfaces. Confidence-legend
+     colors above remain the only score-encoding palette — unchanged by
+     the redesign (design system §1, §4, §6). ────────────────────────── */
+  --violet-400: #a78bfa;
   --violet: #8b5cf6;
   --violet-dim: #7c3aed;
   --violet-wash: rgba(139, 92, 246, 0.12);
@@ -54,16 +54,31 @@
   --cyan-wash: rgba(34, 211, 238, 0.12);
   --cyan-glow: rgba(34, 211, 238, 0.28);
 
-  /* ── Gradients: decoration only — hero backdrop, headline text-clip,
-     primary button fill, ambient card halos. Never a background behind a
-     score, evidence, or a Verdict/degradation component. ─────────────────── */
-  --gradient-aurora: linear-gradient(135deg, var(--signal) 0%, var(--violet) 50%, var(--cyan) 100%);
-  --gradient-cta: linear-gradient(135deg, var(--signal) 0%, var(--violet-400) 100%);
+  /* ── Pop: the quirky signature duo — electric lime + hot pink. Stamps,
+     stickers, active nav pills, hover flourishes, marketing chrome. Never
+     on score numbers, evidence text, or degradation states (same rule
+     that already protected violet/cyan). ─────────────────────────────── */
+  --pop: #d6ff3f;
+  --pop-dim: #a8cc1f;
+  --pop-wash: rgba(214, 255, 63, 0.12);
+  --pop-glow: rgba(214, 255, 63, 0.4);
+
+  --pop2: #ff3d8a;
+  --pop2-dim: #d42670;
+  --pop2-wash: rgba(255, 61, 138, 0.12);
+  --pop2-glow: rgba(255, 61, 138, 0.4);
+
+  /* ── Gradients: decoration only. Never a background behind a score,
+     evidence, or a Verdict/degradation component. ─────────────────── */
+  --gradient-aurora: linear-gradient(135deg, var(--signal) 0%, var(--violet) 45%, var(--pop2) 75%, var(--pop) 100%);
+  --gradient-cta: linear-gradient(135deg, var(--pop2) 0%, var(--violet-400) 55%, var(--signal) 100%);
+  --gradient-pop: linear-gradient(135deg, var(--pop) 0%, var(--pop2) 100%);
 
   /* ── Type ─────────────────────────────────────────────────── */
   /* Bound to next/font's generated variables (layout.tsx) rather than the literal
      family strings — next/font renames the family to avoid global collisions.
-     The role binding (mono = data, Inter = prose) is what's binding, not the string. */
+     display = headings/wordmark, mono = data, Inter = body prose. */
+  --font-display: var(--font-space-grotesk), ui-sans-serif, system-ui, sans-serif;
   --font-data: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, monospace;
   --font-prose: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
 
@@ -78,13 +93,15 @@
   --s8: 64px;
   --s9: 96px;
 
-  /* ── Radius: tight. Instrument, not toy. ──────────────────── */
-  --r-chip: 2px;
-  --r-card: 6px;
-  --r-modal: 10px;
+  /* ── Radius: chunky and tactile — the redesign's clearest tell.
+     Chips go full pill (sticker), cards/modals get a soft squircle. ──── */
+  --r-chip: 999px;
+  --r-card: 20px;
+  --r-modal: 26px;
 
   /* ── Motion ───────────────────────────────────────────────── */
   --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-bounce: cubic-bezier(0.34, 1.56, 0.64, 1);
   --t-fast: 120ms;
   --t-base: 200ms;
   --t-slow: 400ms;
@@ -115,6 +132,10 @@ body {
   background: var(--ink-000);
   color: var(--text-hi);
   font-family: var(--font-prose);
+  /* Dot-grid texture: the "graph paper" signature of the redesign — quiet
+     enough to sit under dense tables, present enough to read as deliberate. */
+  background-image: radial-gradient(var(--rule) 1px, transparent 1px);
+  background-size: 28px 28px;
 }
 
 /* Every numeral in the machine voice is tabular — non-negotiable per §3;
@@ -124,7 +145,7 @@ body {
 }
 
 ::selection {
-  background: var(--signal-wash);
+  background: var(--pop-wash);
   color: var(--text-hi);
 }
 
@@ -159,7 +180,7 @@ body {
 }
 
 :focus-visible {
-  outline: 2px solid var(--signal);
+  outline: 2px solid var(--pop);
   outline-offset: 2px;
 }
 
@@ -202,6 +223,99 @@ body {
   will-change: transform;
 }
 
+/* ── Stamp: the redesign's signature tactile motif ─────────────────────
+   A hard offset shadow in an accent color, tightening on hover as the
+   element "lifts" toward the viewer. Set --stamp-color per usage (defaults
+   to pop-lime). Applied to cards, primary buttons, sticker badges. */
+.evalon-stamp {
+  --stamp-color: var(--pop-glow);
+  box-shadow: 4px 4px 0 0 var(--stamp-color);
+  transition:
+    transform var(--t-base) var(--ease),
+    box-shadow var(--t-base) var(--ease);
+}
+
+.evalon-stamp:hover {
+  transform: translate(-2px, -2px);
+  box-shadow: 7px 7px 0 0 var(--stamp-color);
+}
+
+.evalon-stamp:active {
+  transform: translate(0, 0);
+  box-shadow: 2px 2px 0 0 var(--stamp-color);
+}
+
+/* BugSquashGame: a bug pops in with a little overshoot, and squash-out is a
+   quick scale-down + fade — both quick enough to not fight with the click
+   itself. Skipped entirely (see usePrefersReducedMotion in the component)
+   rather than relying on the global reduced-motion override, since a
+   still-but-still-spawning bug field is arguably more distracting than none. */
+@keyframes evalon-bug-pop-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.4);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+}
+
+.evalon-bug-pop {
+  animation: evalon-bug-pop-in 220ms var(--ease-bounce) both;
+}
+
+@keyframes evalon-bug-squash {
+  from {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.3) rotate(20deg);
+  }
+}
+
+.evalon-bug-squash {
+  animation: evalon-bug-squash 160ms var(--ease) both;
+}
+
+/* LoadingBlip: three dots bouncing out of phase, tri-color (pop/signal/pop2)
+   — covered by the global prefers-reduced-motion override above, same as
+   every other infinite-loop animation in this file. */
+@keyframes evalon-loading-bounce {
+  0%,
+  80%,
+  100% {
+    transform: translateY(0);
+    opacity: 0.6;
+  }
+  40% {
+    transform: translateY(-6px);
+    opacity: 1;
+  }
+}
+
+.evalon-loading-dot {
+  animation: evalon-loading-bounce 900ms ease-in-out infinite;
+}
+
+/* Sticker: a small rotated pill, like a grading stamp dropped on a page.
+   Two rotation directions alternate via nth-child so a row of stickers
+   doesn't read as a uniform tilt. */
+.evalon-sticker {
+  transform: rotate(-2deg);
+  transition: transform var(--t-base) var(--ease-bounce);
+}
+
+.evalon-sticker:nth-child(even) {
+  transform: rotate(2deg);
+}
+
+.evalon-sticker:hover {
+  transform: rotate(0deg) scale(1.05);
+}
+
 /* Print/PDF export (cut ladder item 3, built back in): triggered by adding
    `.printing` to <body> right before `window.print()` — `ScoreRadarChart`'s
    own `usePrintMode` already watches for this class to disable its
@@ -214,7 +328,9 @@ body {
    a flat, light-themed document hidden on screen and swapped in here instead
    via `.screen-report`/`.print-report`. Its colors are these `--pr-*`
    tokens, not the dark `--ink`/`--text` ones — the print equivalent of the
-   screen palette, not a one-off hex value per component. */
+   screen palette, not a one-off hex value per component. Left untouched by
+   the visual redesign: this is a professional export document, not a
+   screen surface. */
 .print-report {
   --pr-text-hi: #0f172a;
   --pr-text-mid: #1e293b;
@@ -234,6 +350,7 @@ body {
 
   body {
     background: #ffffff;
+    background-image: none;
   }
 
   main {

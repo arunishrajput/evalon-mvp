@@ -8,6 +8,7 @@ import { AdminShell } from "@/components/layout/AdminShell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { LoadingBlip } from "@/components/ui/loading-blip";
 import { EmptyState } from "@/components/degradation/EmptyState";
 import { CriteriaEditor } from "./_components/CriteriaEditor";
 import { HackathonAdminNav } from "./_components/HackathonAdminNav";
@@ -198,7 +199,7 @@ export default function AdminHackathonDetailPage() {
       {error && <EmptyState title="Couldn't load this hackathon" message={error} tone="fail" />}
 
       {!error && !hackathon && (
-        <p className="font-data text-[11px] font-medium uppercase tracking-[0.14em] text-txt-lo">Loading…</p>
+        <LoadingBlip />
       )}
 
       {!error && hackathon && (
@@ -216,7 +217,7 @@ export default function AdminHackathonDetailPage() {
                   rows={3}
                   value={editDescription}
                   onChange={(e) => setEditDescription(e.target.value)}
-                  className="flex w-full rounded-card border border-rule bg-ink-50 px-s3 py-s2 font-prose text-[15px] text-txt-hi focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-signal focus-visible:ring-offset-2 focus-visible:ring-offset-ink-0"
+                  className="flex w-full rounded-2xl border-2 border-rule bg-ink-50 px-s4 py-s2 font-prose text-[15px] text-txt-hi focus-visible:outline-none focus-visible:border-pop focus-visible:ring-2 focus-visible:ring-pop-wash"
                 />
               </div>
               <div className="flex items-center gap-s3">
@@ -236,11 +237,11 @@ export default function AdminHackathonDetailPage() {
               className="flex flex-wrap items-start justify-between gap-s4"
             >
               <div className="min-w-0">
-                <h1 className="font-data text-[28px] font-medium leading-[1.2] tracking-[-0.02em] text-txt-hi">
+                <h1 className="font-display text-[32px] font-bold leading-[1.15] tracking-[-0.02em] text-txt-hi">
                   {hackathon.title}
                 </h1>
                 <span
-                  className={`mt-s2 inline-block font-data text-[11px] font-medium uppercase tracking-[0.14em] ${STATUS_TONE[hackathon.status]}`}
+                  className={`mt-s2 inline-block rounded-chip border-2 border-current px-s3 py-s1 font-data text-[11px] font-medium uppercase tracking-[0.14em] ${STATUS_TONE[hackathon.status]}`}
                 >
                   {STATUS_LABEL[hackathon.status]}
                 </span>
@@ -355,7 +356,7 @@ export default function AdminHackathonDetailPage() {
                     id="category-filter"
                     value={categoryFilter}
                     onChange={(e) => setCategoryFilter(e.target.value as ProjectCategory | "all")}
-                    className="h-8 rounded-card border border-rule bg-ink-50 px-s2 font-data text-[12px] text-txt-hi focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-signal focus-visible:ring-offset-2 focus-visible:ring-offset-ink-0"
+                    className="h-8 rounded-chip border-2 border-rule bg-ink-50 px-s3 font-data text-[12px] text-txt-hi focus-visible:outline-none focus-visible:border-pop focus-visible:ring-2 focus-visible:ring-pop-wash"
                   >
                     <option value="all">All categories</option>
                     {CATEGORY_OPTIONS.map((category) => (
@@ -387,10 +388,10 @@ export default function AdminHackathonDetailPage() {
             )}
 
             {visibleSubmissions.length > 0 && (
-              <div className="mt-s3 overflow-x-auto rounded-card border border-rule">
+              <div className="mt-s3 overflow-x-auto rounded-card border-2 border-rule">
                 <table className="w-full border-collapse">
                   <thead>
-                    <tr className="border-b border-rule text-left">
+                    <tr className="border-b-2 border-rule text-left">
                       {["Repository", "Participant", "Category", "Status", "Score", ""].map((head) => (
                         <th
                           key={head}
@@ -422,7 +423,7 @@ export default function AdminHackathonDetailPage() {
                               value={submission.category ?? ""}
                               disabled={categoryUpdatingId === submission.id}
                               onChange={(e) => updateCategory(submission.id, e.target.value as ProjectCategory)}
-                              className="rounded-chip border border-rule bg-transparent px-s2 py-s1 font-data text-[11px] font-medium uppercase leading-none tracking-[0.14em] text-txt-mid focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-signal focus-visible:ring-offset-2 focus-visible:ring-offset-ink-0 disabled:opacity-50"
+                              className="rounded-chip border-2 border-rule bg-transparent px-s2 py-s1 font-data text-[11px] font-medium uppercase leading-none tracking-[0.14em] text-txt-mid focus-visible:outline-none focus-visible:border-pop focus-visible:ring-2 focus-visible:ring-pop-wash disabled:opacity-50"
                             >
                               {!submission.category && <option value="">Uncategorized</option>}
                               {CATEGORY_OPTIONS.map((category) => (
@@ -445,7 +446,7 @@ export default function AdminHackathonDetailPage() {
                             {submission.status === "completed" && (
                               <Link
                                 href={`/participant/evaluation/${submission.id}`}
-                                className="font-prose text-[13px] text-signal hover:underline"
+                                className="font-prose text-[13px] font-semibold text-pop-dim hover:underline"
                               >
                                 View report →
                               </Link>

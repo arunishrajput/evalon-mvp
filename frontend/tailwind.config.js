@@ -50,19 +50,31 @@ module.exports = {
           dim: "var(--cyan-dim)",
           wash: "var(--cyan-wash)",
         },
+        pop: {
+          DEFAULT: "var(--pop)",
+          dim: "var(--pop-dim)",
+          wash: "var(--pop-wash)",
+        },
+        pop2: {
+          DEFAULT: "var(--pop2)",
+          dim: "var(--pop2-dim)",
+          wash: "var(--pop2-wash)",
+        },
       },
       backgroundImage: {
         aurora: "var(--gradient-aurora)",
         cta: "var(--gradient-cta)",
+        pop: "var(--gradient-pop)",
       },
       fontFamily: {
+        display: ["var(--font-display)"],
         data: ["var(--font-data)"],
         prose: ["var(--font-prose)"],
       },
       borderRadius: {
-        chip: "2px",
-        card: "6px",
-        modal: "10px",
+        chip: "var(--r-chip)",
+        card: "var(--r-card)",
+        modal: "var(--r-modal)",
       },
       spacing: {
         s1: "4px",
@@ -77,6 +89,7 @@ module.exports = {
       },
       transitionTimingFunction: {
         evalon: "cubic-bezier(.2,.8,.2,1)",
+        bounce: "cubic-bezier(.34,1.56,.64,1)",
       },
       transitionDuration: {
         fast: "120ms",

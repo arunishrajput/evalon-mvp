@@ -24,14 +24,15 @@ export function StatCard({ label, value, delta, className }: StatCardProps) {
   return (
     <div
       className={cn(
-        "rounded-card border border-rule bg-ink-50 p-s4 transition-all duration-fast ease-evalon hover:-translate-y-[2px] hover:border-rule-strong hover:shadow-[0_0_24px_-14px_var(--signal-glow)]",
+        "evalon-stamp rounded-card border-2 border-rule bg-ink-50 p-s4 hover:border-pop",
         className,
       )}
+      style={{ "--stamp-color": "var(--signal-glow)" } as React.CSSProperties}
     >
       <span className="font-data text-[11px] font-medium uppercase leading-none tracking-[0.14em] text-txt-lo">
         {label}
       </span>
-      <div className="font-data mt-s3 tabular-nums text-[32px] font-medium leading-none tracking-[-0.02em] text-txt-hi">
+      <div className="font-display mt-s3 tabular-nums text-[34px] font-bold leading-none tracking-[-0.02em] text-txt-hi">
         {Math.round(displayValue)}
       </div>
       {!!delta && (
