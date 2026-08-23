@@ -706,11 +706,20 @@ body {
   --pr-text-mid: #1e293b;
   --pr-text-lo: #64748b;
   --pr-rule: #cbd5e1;
+  --pr-bg-soft: #f8fafc;
   --pr-signal: #2563eb;
   --pr-ok-bg: #dcfce7;
   --pr-ok-text: #166534;
   --pr-warn-bg: #fef3c7;
-  --pr-warn-text: #92400e;
+  --pr-warn-text: #b45309;
+  --pr-fail-bg: #fee2e2;
+  --pr-fail-text: #991b1b;
+  /* Chrome's print dialog still strips background colors/gradients unless
+     the user has "Background graphics" checked — this just makes sure that,
+     when they do, the tinted callouts/tables/chips above actually show up
+     in the exported PDF instead of silently degrading to plain text. */
+  print-color-adjust: exact;
+  -webkit-print-color-adjust: exact;
 }
 
 @media print {
