@@ -13,10 +13,12 @@ from app.agents.base import AgentResult, EvidenceItem
 from app.models.criterion import Criterion
 from app.pipeline.analyzers.heuristics import HeuristicReport
 from app.scoring.aggregator import (
+    NEUTRAL_FALLBACK_SCORE,
     aggregate_evaluation,
     agent_report_entry,
     criterion_score_from_agent,
     criterion_score_from_fallback,
+    neutral_fallback_score,
     static_fallback_score,
     terminal_message,
 )
@@ -95,6 +97,73 @@ def test_static_fallback_score_zero_risky_call_sites_full_marks() -> None:
     )
     score, _ = static_fallback_score(sa)
     assert score > 0  # completed without raising
+
+
+def test_static_fallback_score_excludes_crashed_analyzer_never_scores_it_100() -> None:
+    """A crashed analyzer's component must be excluded from the weighted sum,
+    not scored as if it were clean — the exact bug this fix closes."""
+    sa = make_static_analysis_report(complexity=None)
+    score, evidence = static_fallback_score(sa)
+
+    # Hand-computed: with complexity excluded, remaining weights (.25 modularity,
+    # .20 docs, .15 error_handling, .10 antipattern) redistribute over 0.70 total.
+    # modularity=100, docs=74, error_handling=80, antipattern=100 (see
+    # test_static_fallback_score_exactness for each component's derivation).
+    expected = (100.0 * 0.25 + 74.0 * 0.20 + 80.0 * 0.15 + 100.0 * 0.10) / 0.70
+    assert score == pytest.approx(expected, abs=0.001)
+
+    # Regression guard: the old (buggy) behavior silently substituted a
+    # zero-value ComplexityReport and would have produced 91.8 here — a
+    # measurably different, silently-inflated number.
+    buggy_old_score = 0.30 * 100.0 + 0.25 * 100.0 + 0.20 * 74.0 + 0.15 * 80.0 + 0.10 * 100.0
+    assert score != pytest.approx(buggy_old_score, abs=0.001)
+
+    failure_notes = [e for e in evidence if "failed" in e.finding.lower()]
+    assert len(failure_notes) == 1
+    assert "complexity" in failure_notes[0].finding.lower()
+
+
+def test_static_fallback_score_all_analyzers_failed_returns_neutral() -> None:
+    sa = make_static_analysis_report(
+        complexity=None, docstrings=None, heuristics=None, structure=None, secrets=None, semgrep=None
+    )
+    score, evidence = static_fallback_score(sa)
+    assert score == NEUTRAL_FALLBACK_SCORE
+    # top_evidence/<Verdict> need at least 2 evidence items to slice from
+    # (frontend rule) — every category failed here, so all 4 are failure notes.
+    assert len(evidence) >= 2
+    assert all("failed" in e.finding.lower() for e in evidence)
+
+
+def test_neutral_fallback_score_is_flat_and_labeled() -> None:
+    score, evidence = neutral_fallback_score("Innovation")
+    assert score == NEUTRAL_FALLBACK_SCORE
+    assert len(evidence) == 2  # top_evidence/<Verdict> need exactly 2 (frontend rule)
+    assert "Innovation" in evidence[0].finding
+    assert "no deterministic tool" in evidence[0].finding.lower()
+
+
+def test_criterion_score_from_fallback_routes_non_code_quality_to_neutral() -> None:
+    """An abstained `innovation`/`repo_understanding` agent must NOT get the
+    code-quality-flavored formula — that would be a domain mismatch dressed
+    up as a real score."""
+    criterion = _criterion("Innovation", "1.000", "innovation")
+    sa = make_static_analysis_report()  # a report that WOULD yield ~91.8 under the code-quality formula
+    entry = criterion_score_from_fallback(criterion, "innovation", sa)
+    assert entry["score"] == NEUTRAL_FALLBACK_SCORE
+    assert entry["derivation"] == "fallback"
+    assert "no deterministic tool" in entry["evidence"][0]["finding"].lower()
+
+
+def test_aggregate_evaluation_abstained_innovation_uses_neutral_not_code_quality_formula() -> None:
+    """End-to-end through `aggregate_evaluation`: an abstained non-code-quality
+    agent's fallback score must be the neutral 50, not the code-quality formula's
+    ~91.8 for this same static analysis report."""
+    criteria = {"innovation": _criterion("Innovation", "1.000", "innovation")}
+    results = {"innovation": AgentResult.abstain("innovation", "timed out", fallback_used=True)}
+    final_score, scores = aggregate_evaluation(criteria, results, make_static_analysis_report())
+    assert final_score == pytest.approx(NEUTRAL_FALLBACK_SCORE)
+    assert scores[str(criteria["innovation"].id)]["score"] == NEUTRAL_FALLBACK_SCORE
 
 
 def test_criterion_score_from_agent_raises_on_empty_evidence() -> None:
