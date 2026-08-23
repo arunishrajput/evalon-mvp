@@ -60,6 +60,21 @@ module.exports = {
           dim: "var(--pop2-dim)",
           wash: "var(--pop2-wash)",
         },
+        gold: {
+          DEFAULT: "var(--gold)",
+          dim: "var(--gold-dim)",
+          wash: "var(--gold-wash)",
+        },
+        silver: {
+          DEFAULT: "var(--silver)",
+          dim: "var(--silver-dim)",
+          wash: "var(--silver-wash)",
+        },
+        bronze: {
+          DEFAULT: "var(--bronze)",
+          dim: "var(--bronze-dim)",
+          wash: "var(--bronze-wash)",
+        },
       },
       backgroundImage: {
         aurora: "var(--gradient-aurora)",

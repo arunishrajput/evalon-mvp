@@ -60,6 +60,7 @@ class Submission(Base):
     repo_url: Mapped[str] = mapped_column(String(500), nullable=False)
     repo_name: Mapped[str | None] = mapped_column(String(255))
     repo_description: Mapped[str | None] = mapped_column(Text)
+    team_name: Mapped[str | None] = mapped_column(String(100))
     tech_stack: Mapped[list] = mapped_column(JSONB, server_default=text("'[]'::jsonb"))
     category: Mapped[ProjectCategory | None] = mapped_column(pg_enum(ProjectCategory, "project_category"))
     status: Mapped[SubmissionStatus] = mapped_column(

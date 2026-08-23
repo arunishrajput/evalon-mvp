@@ -68,6 +68,24 @@
   --pop2-wash: rgba(255, 61, 138, 0.12);
   --pop2-glow: rgba(255, 61, 138, 0.4);
 
+  /* ── Podium: gold/silver/bronze medal semantics for leaderboard rank
+     badges only — decorative, never repurposed as score-confidence colors
+     (same boundary the pop/violet/cyan comment above already draws). ──── */
+  --gold: #ffd23f;
+  --gold-dim: #d4a017;
+  --gold-wash: rgba(255, 210, 63, 0.14);
+  --gold-glow: rgba(255, 210, 63, 0.4);
+
+  --silver: #c9cedb;
+  --silver-dim: #9aa0af;
+  --silver-wash: rgba(201, 206, 219, 0.14);
+  --silver-glow: rgba(201, 206, 219, 0.35);
+
+  --bronze: #e0954f;
+  --bronze-dim: #b3672a;
+  --bronze-wash: rgba(224, 149, 79, 0.14);
+  --bronze-glow: rgba(224, 149, 79, 0.4);
+
   /* ── Gradients: decoration only. Never a background behind a score,
      evidence, or a Verdict/degradation component. ─────────────────── */
   --gradient-aurora: linear-gradient(135deg, var(--signal) 0%, var(--violet) 45%, var(--pop2) 75%, var(--pop) 100%);
@@ -589,6 +607,34 @@ body {
   }
   100% {
     transform: translateY(60px) rotate(180deg);
+    opacity: 0;
+  }
+}
+
+/* Full-viewport one-shot burst fired when the leaderboard page mounts
+   (LeaderboardConfetti.tsx) — same hand-rolled piece approach as
+   .evalon-chase-confetti above, just scaled to the whole screen instead of
+   one small stage. `--drift` (horizontal end offset) is set per-piece. */
+.evalon-leaderboard-confetti {
+  position: absolute;
+  top: -12px;
+  border-radius: 1px;
+  pointer-events: none;
+  animation-name: evalon-leaderboard-confetti-fall;
+  animation-timing-function: steps(12);
+  animation-fill-mode: forwards;
+}
+
+@keyframes evalon-leaderboard-confetti-fall {
+  0% {
+    transform: translate(0, 0) rotate(0deg);
+    opacity: 1;
+  }
+  85% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate(var(--drift, 0px), 100vh) rotate(540deg);
     opacity: 0;
   }
 }

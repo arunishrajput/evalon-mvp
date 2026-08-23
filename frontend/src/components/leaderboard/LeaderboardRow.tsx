@@ -7,6 +7,7 @@ import { Verdict } from "@/components/evaluation/Verdict";
 
 export interface LeaderboardRowProps {
   rank: number;
+  teamName: string | null;
   repoName: string | null;
   participantName: string | null;
   score: number;
@@ -33,14 +34,43 @@ function percentileLabel(percentile: number): string {
 }
 
 /**
+ * Medal metadata for the top 3 ranks — gold/silver/bronze, per §"Podium" in
+ * globals.css. Full literal class strings (not built from a template) so
+ * Tailwind's JIT scanner can see and generate them.
+ */
+const PODIUM: Record<number, { emoji: string; label: string; badge: string; row: string }> = {
+  1: {
+    emoji: "🥇",
+    label: "1st",
+    badge: "border-gold bg-gold-wash text-gold shadow-[2px_2px_0_0_var(--gold-glow)]",
+    row: "border-gold bg-gold-wash hover:bg-gold-wash",
+  },
+  2: {
+    emoji: "🥈",
+    label: "2nd",
+    badge: "border-silver bg-silver-wash text-silver shadow-[2px_2px_0_0_var(--silver-glow)]",
+    row: "border-silver bg-silver-wash hover:bg-silver-wash",
+  },
+  3: {
+    emoji: "🥉",
+    label: "3rd",
+    badge: "border-bronze bg-bronze-wash text-bronze shadow-[2px_2px_0_0_var(--bronze-glow)]",
+    row: "border-bronze bg-bronze-wash hover:bg-bronze-wash",
+  },
+};
+
+/**
  * One ranked row — admin rankings table and participant leaderboard alike,
- * design system §5: rank fixed 48px, project name `h2`, score as compact
+ * design system §5: rank fixed 52px, project name `h2`, score as compact
  * `Verdict`, percentile as a `label` chip. The current user's row gets a
- * `--signal-wash` background and a 2px `--signal` left border; otherwise
- * rows are separated by hairlines only, no zebra striping.
+ * `--signal-wash` background and a 2px `--signal` left border (takes
+ * priority over the podium tint below it); otherwise a top-3 row gets a
+ * gold/silver/bronze wash and border, and remaining rows are separated by
+ * hairlines only, no zebra striping.
  */
 export function LeaderboardRow({
   rank,
+  teamName,
   repoName,
   participantName,
   score,
@@ -51,8 +81,8 @@ export function LeaderboardRow({
   className,
   selection,
 }: LeaderboardRowProps) {
-  const title = repoName ?? "Untitled repository";
-  const isPodium = rank <= 3;
+  const title = teamName ?? repoName ?? "Untitled repository";
+  const podium = PODIUM[rank];
 
   return (
     <motion.div
@@ -62,6 +92,7 @@ export function LeaderboardRow({
       transition={{ duration: 0.25, ease: [0.2, 0.8, 0.2, 1] }}
       className={cn(
         "flex items-center gap-s4 rounded-card border-2 border-transparent py-s3 pl-s3 pr-s4 transition-all duration-base ease-evalon hover:border-rule hover:bg-ink-50",
+        !isCurrentUser && podium && podium.row,
         isCurrentUser && "border-signal bg-signal-wash hover:bg-signal-wash",
         className,
       )}
@@ -77,16 +108,22 @@ export function LeaderboardRow({
         />
       )}
       {/* Rank is ordinal position, not a confidence-legend color — the top-3
-          medal sticker is purely decorative celebration, never applied to a score. */}
-      {isPodium ? (
+          medal badge is purely decorative celebration, never applied to a score. */}
+      {podium ? (
         <span
-          className="evalon-sticker flex h-[40px] w-[48px] shrink-0 items-center justify-center rounded-chip bg-pop font-display text-[18px] font-bold text-txt-inv shadow-[2px_2px_0_0_var(--pop2-glow)]"
+          className={cn(
+            "evalon-sticker flex h-[44px] w-[52px] shrink-0 flex-col items-center justify-center gap-[1px] rounded-chip border-2 font-display leading-none",
+            podium.badge,
+          )}
           aria-hidden="true"
         >
-          {rank === 1 ? "🏆" : rank}
+          <span className="text-[18px] leading-none">{podium.emoji}</span>
+          <span className="font-data text-[10px] font-bold uppercase leading-none tracking-[0.08em]">
+            {podium.label}
+          </span>
         </span>
       ) : (
-        <span className="w-[48px] shrink-0 text-center font-data text-[20px] font-medium leading-none tracking-[-0.01em] text-txt-hi">
+        <span className="w-[52px] shrink-0 text-center font-data text-[20px] font-medium leading-none tracking-[-0.01em] text-txt-hi">
           {rank}
         </span>
       )}

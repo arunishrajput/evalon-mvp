@@ -35,7 +35,7 @@ export function Top5Preview({ entries }: Top5PreviewProps) {
               {entry.rank}
             </span>
             <span className="min-w-0 flex-1 truncate font-prose text-[13px] text-txt-hi">
-              {entry.repo_name ?? "Untitled repository"}
+              {entry.team_name ?? entry.repo_name ?? "Untitled repository"}
             </span>
             <span className="shrink-0 font-data text-[11px] uppercase tracking-[0.08em] text-txt-lo">
               {entry.participant_name}

@@ -123,6 +123,7 @@ async def create_submission(
         repo_url=payload.repo_url,
         repo_name=repo_metadata.get("full_name"),
         repo_description=repo_metadata.get("description"),
+        team_name=payload.team_name.strip(),
         attempt=(latest.attempt + 1) if latest else 1,
     )
     session.add(submission)

@@ -15,6 +15,7 @@ class SubmissionCreate(BaseModel):
 
     hackathon_id: uuid.UUID
     repo_url: str = Field(min_length=1, max_length=500)
+    team_name: str = Field(min_length=1, max_length=100)
 
 
 class SubmissionCategoryUpdate(BaseModel):
@@ -34,6 +35,7 @@ class SubmissionResponse(BaseModel):
     repo_url: str
     repo_name: str | None
     repo_description: str | None
+    team_name: str | None
     tech_stack: list[str]
     category: ProjectCategory | None
     status: SubmissionStatus

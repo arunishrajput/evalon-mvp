@@ -227,7 +227,7 @@ export function PrintReport({ submission, evaluation, submittedByName, agentLabe
   const report = evaluation.report;
   if (!report) return null;
 
-  const repoLabel = submission.repo_name ?? submission.repo_url;
+  const repoLabel = submission.team_name ?? submission.repo_name ?? submission.repo_url;
   const overallTone = scoreTone(report.scores.overall);
   const recommendations = [...report.recommendations].sort((a, b) => PRIORITY_ORDER[a.priority] - PRIORITY_ORDER[b.priority]);
 

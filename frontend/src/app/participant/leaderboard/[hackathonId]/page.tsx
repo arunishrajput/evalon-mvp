@@ -7,6 +7,7 @@ import { AppShell } from "@/components/layout/AppShell";
 import { AuroraBackdrop } from "@/components/layout/AuroraBackdrop";
 import { EmptyState } from "@/components/degradation/EmptyState";
 import { LoadingBlip } from "@/components/ui/loading-blip";
+import { LeaderboardConfetti } from "@/components/leaderboard/LeaderboardConfetti";
 import { LeaderboardRow } from "@/components/leaderboard/LeaderboardRow";
 import { api, ApiError } from "@/lib/api";
 import { pairEvidence } from "@/lib/utils";
@@ -69,6 +70,7 @@ export default function ParticipantLeaderboardPage() {
   return (
     <AppShell hackathonContext={hackathon?.title}>
       <MotionConfig reducedMotion="user">
+        <LeaderboardConfetti />
         <main className="relative overflow-hidden">
           <AuroraBackdrop variant="subtle" />
           <div className="relative z-10 mx-auto max-w-[720px] px-s5 py-s8">
@@ -106,6 +108,7 @@ export default function ParticipantLeaderboardPage() {
                     <LeaderboardRow
                       key={r.id}
                       rank={r.rank}
+                      teamName={r.team_name}
                       repoName={r.repo_name}
                       participantName={r.participant_name}
                       score={isMine ? (myReport?.scores.overall ?? r.normalized_score ?? 0) : (r.normalized_score ?? 0)}

@@ -70,6 +70,7 @@ def _to_response(ranking: Ranking) -> RankingResponse:
     return RankingResponse(
         id=ranking.id, hackathon_id=ranking.hackathon_id, submission_id=ranking.submission_id,
         repo_name=submission.repo_name if submission else None,
+        team_name=submission.team_name if submission else None,
         participant_name=(user.full_name or user.email) if user else None,
         rank=ranking.rank, percentile=float(ranking.percentile) if ranking.percentile is not None else None,
         normalized_score=float(ranking.normalized_score) if ranking.normalized_score is not None else None,

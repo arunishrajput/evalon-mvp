@@ -100,6 +100,7 @@ export default function SubmitRepositoryPage() {
   const [hackathon, setHackathon] = React.useState<Hackathon | null>(null);
   const [me, setMe] = React.useState<HackathonMe | null>(null);
   const [loadError, setLoadError] = React.useState<string | null>(null);
+  const [teamName, setTeamName] = React.useState("");
   const [repoUrl, setRepoUrl] = React.useState("");
   const [submitError, setSubmitError] = React.useState<string | null>(null);
   const [submitting, setSubmitting] = React.useState(false);
@@ -138,6 +139,7 @@ export default function SubmitRepositoryPage() {
       const submission = await api.post<Submission>("/api/v1/submissions", {
         hackathon_id: hackathonId,
         repo_url: repoUrl.trim(),
+        team_name: teamName.trim(),
       });
       router.push(`/participant/evaluation/${submission.id}`);
     } catch (err) {
@@ -184,6 +186,19 @@ export default function SubmitRepositoryPage() {
             {!loadError && hackathon && hackathon.status === "active" && !alreadyHasLiveSubmission && (
               <form onSubmit={handleSubmit} className="mt-s6 flex flex-col gap-s4">
                 <div className="flex flex-col gap-s2">
+                  <Label htmlFor="team-name">Team name</Label>
+                  <Input
+                    id="team-name"
+                    type="text"
+                    required
+                    maxLength={100}
+                    placeholder="What should we call your team?"
+                    value={teamName}
+                    onChange={(event) => setTeamName(event.target.value)}
+                  />
+                </div>
+
+                <div className="flex flex-col gap-s2">
                   <Label htmlFor="repo-url">GitHub repository URL</Label>
                   <Input
                     id="repo-url"
@@ -228,7 +243,7 @@ export default function SubmitRepositoryPage() {
 
                 {submitError && <p className="font-prose text-[13px] text-fail">{submitError}</p>}
 
-                <Button type="submit" disabled={!urlIsWellFormed || submitting}>
+                <Button type="submit" disabled={!urlIsWellFormed || !teamName.trim() || submitting}>
                   {submitting ? "Submitting…" : "Submit repository"}
                 </Button>
               </form>

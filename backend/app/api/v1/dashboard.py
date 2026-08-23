@@ -131,6 +131,7 @@ async def compare_submissions(
         submissions_out.append({
             "submission_id": sub_id,
             "repo_name": submission.repo_name,
+            "team_name": submission.team_name,
             "participant_name": (submission.user.full_name or submission.user.email) if submission.user else None,
             "final_score": report["scores"]["overall"],
             "scores_by_criterion": [

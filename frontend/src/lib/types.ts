@@ -145,6 +145,7 @@ export interface Submission {
   repo_url: string;
   repo_name: string | null;
   repo_description: string | null;
+  team_name: string | null;
   tech_stack: string[];
   category: ProjectCategory | null;
   status: SubmissionStatus;
@@ -293,6 +294,7 @@ export interface Ranking {
   hackathon_id: string;
   submission_id: string;
   repo_name: string | null;
+  team_name: string | null;
   participant_name: string | null;
   rank: number;
   percentile: number | null;
@@ -311,6 +313,7 @@ export interface Ranking {
 export interface Top5PreviewEntry {
   submission_id: string;
   repo_name: string | null;
+  team_name: string | null;
   participant_name: string;
   final_score: number;
   rank: number;
@@ -343,6 +346,7 @@ export interface CompareCriterionScore {
 export interface CompareSubmission {
   submission_id: string;
   repo_name: string | null;
+  team_name: string | null;
   participant_name: string | null;
   final_score: number;
   scores_by_criterion: CompareCriterionScore[];

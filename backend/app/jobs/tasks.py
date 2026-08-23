@@ -476,6 +476,7 @@ async def update_hackathon_stats(ctx: dict, hackathon_id: str) -> None:
         top5_preview = [
             {
                 "submission_id": str(submission.id), "repo_name": submission.repo_name,
+                "team_name": submission.team_name,
                 "participant_name": user.full_name or user.email, "final_score": float(ranking.normalized_score),
                 "rank": ranking.rank,
             }

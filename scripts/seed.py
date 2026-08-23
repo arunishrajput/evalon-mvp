@@ -146,6 +146,7 @@ async def _ensure_participant(session: AsyncSession, hackathon: Hackathon, user:
 
 _DEMO_SUBMISSIONS = [
     {
+        "team_name": "Team Todoist",
         "repo_name": "acme-hacks/smart-todo",
         "repo_url": "https://github.com/acme-hacks/smart-todo",
         "repo_description": "AI-powered todo list with smart scheduling. (seed fixture)",
@@ -154,6 +155,7 @@ _DEMO_SUBMISSIONS = [
         "variant": "clean",
     },
     {
+        "team_name": "Relay Runners",
         "repo_name": "acme-hacks/chat-relay",
         "repo_url": "https://github.com/acme-hacks/chat-relay",
         "repo_description": "Real-time chat relay service. (seed fixture)",
@@ -162,6 +164,7 @@ _DEMO_SUBMISSIONS = [
         "variant": "average",
     },
     {
+        "team_name": "Pipeline Pirates",
         "repo_name": "acme-hacks/data-pipeline",
         "repo_url": "https://github.com/acme-hacks/data-pipeline",
         "repo_description": "Batch ML data pipeline. (seed fixture)",
@@ -248,6 +251,7 @@ async def _seed_evaluations(session: AsyncSession, hackathon: Hackathon, partici
                 hackathon_id=hackathon.id, user_id=participant.id, repo_url=spec["repo_url"], attempt=1,
             )
             submission.repo_name = spec["repo_name"]
+            submission.team_name = spec["team_name"]
             submission.repo_description = spec["repo_description"]
             submission.tech_stack = spec["tech_stack"]
             submission.status = SubmissionStatus.ANALYZING

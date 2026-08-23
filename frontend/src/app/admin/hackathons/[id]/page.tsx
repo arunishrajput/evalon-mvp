@@ -392,7 +392,7 @@ export default function AdminHackathonDetailPage() {
                 <table className="w-full border-collapse">
                   <thead>
                     <tr className="border-b-2 border-rule text-left">
-                      {["Repository", "Participant", "Category", "Status", "Score", ""].map((head) => (
+                      {["Team", "Participant", "Category", "Status", "Score", ""].map((head) => (
                         <th
                           key={head}
                           className="px-s3 py-s2 font-data text-[11px] font-medium uppercase tracking-[0.14em] text-txt-lo"
@@ -412,7 +412,7 @@ export default function AdminHackathonDetailPage() {
                           className="border-b border-rule transition-colors duration-fast ease-evalon last:border-b-0 hover:bg-ink-100"
                         >
                           <td className="max-w-[280px] truncate px-s3 py-s3 font-prose text-[13px] text-txt-hi">
-                            {submission.repo_name ?? submission.repo_url}
+                            {submission.team_name ?? submission.repo_name ?? submission.repo_url}
                           </td>
                           <td className="px-s3 py-s3 font-data text-[13px] text-txt-mid">
                             {user ? (user.full_name ?? user.email) : "—"}

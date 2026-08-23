@@ -134,13 +134,13 @@ export default function AdminHackathonRankingsPage() {
   };
 
   const exportCsv = () => {
-    const header = ["Rank", "Repository", "Participant", "Overall", ...criteria.map((c) => c.name), "Percentile"];
+    const header = ["Rank", "Team", "Participant", "Overall", ...criteria.map((c) => c.name), "Percentile"];
     const rows = sortedRankings.map((r) => {
       const report = reports.get(r.submission_id);
       const byCriterion = new Map((report?.scores.by_criterion ?? []).map((c) => [c.criterion, c.score]));
       return [
         r.rank,
-        r.repo_name ?? "",
+        r.team_name ?? r.repo_name ?? "",
         r.participant_name ?? "",
         report?.scores.overall.toFixed(1) ?? "",
         ...criteria.map((c) => byCriterion.get(c.name)?.toFixed(1) ?? ""),
@@ -225,7 +225,7 @@ export default function AdminHackathonRankingsPage() {
                     Rank
                   </th>
                   <th className="px-s3 py-s2 font-data text-[11px] font-medium uppercase tracking-[0.14em] text-txt-lo">
-                    Project
+                    Team
                   </th>
                   <th className="px-s3 py-s2 font-data text-[11px] font-medium uppercase tracking-[0.14em] text-txt-lo">
                     Overall
@@ -258,7 +258,7 @@ export default function AdminHackathonRankingsPage() {
                           checked={selected.has(r.submission_id)}
                           onChange={() => toggleSelect(r.submission_id)}
                           disabled={!selected.has(r.submission_id) && selected.size >= MAX_COMPARE}
-                          aria-label={`Select ${r.repo_name ?? "submission"} for comparison`}
+                          aria-label={`Select ${r.team_name ?? r.repo_name ?? "submission"} for comparison`}
                           className="h-4 w-4 accent-signal"
                         />
                       </td>
@@ -271,7 +271,7 @@ export default function AdminHackathonRankingsPage() {
                                 type="button"
                                 onClick={() => swapRanks(index, -1)}
                                 disabled={actionPending || index === 0}
-                                aria-label={`Move ${r.repo_name ?? "submission"} up one rank`}
+                                aria-label={`Move ${r.team_name ?? r.repo_name ?? "submission"} up one rank`}
                                 className="rounded-sm leading-none text-txt-lo hover:text-txt-hi focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-signal disabled:opacity-30"
                               >
                                 ▲
@@ -280,7 +280,7 @@ export default function AdminHackathonRankingsPage() {
                                 type="button"
                                 onClick={() => swapRanks(index, 1)}
                                 disabled={actionPending || index === sortedRankings.length - 1}
-                                aria-label={`Move ${r.repo_name ?? "submission"} down one rank`}
+                                aria-label={`Move ${r.team_name ?? r.repo_name ?? "submission"} down one rank`}
                                 className="rounded-sm leading-none text-txt-lo hover:text-txt-hi focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-signal disabled:opacity-30"
                               >
                                 ▼
@@ -299,7 +299,7 @@ export default function AdminHackathonRankingsPage() {
                       </td>
                       <td className="max-w-[220px] px-s3 py-s3">
                         <p className="truncate font-prose text-[15px] font-medium text-txt-hi">
-                          {r.repo_name ?? "Untitled repository"}
+                          {r.team_name ?? r.repo_name ?? "Untitled repository"}
                         </p>
                         <p className="truncate font-data text-[11px] uppercase tracking-[0.1em] text-txt-lo">
                           {r.participant_name}

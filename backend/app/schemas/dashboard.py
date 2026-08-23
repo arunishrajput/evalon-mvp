@@ -10,6 +10,7 @@ class Top5PreviewEntry(BaseModel):
 
     submission_id: str
     repo_name: str | None
+    team_name: str | None
     participant_name: str
     final_score: float
     rank: int

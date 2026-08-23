@@ -150,7 +150,7 @@ export default function EvaluationPage() {
                     Evaluation
                   </h1>
                   <p className="mt-s1 font-data text-[13px] text-txt-lo">
-                    {submission?.repo_name ?? submission?.repo_url ?? "…"}
+                    {submission?.team_name ?? submission?.repo_name ?? submission?.repo_url ?? "…"}
                     {submission && ` · submitted ${formatSubmittedAt(submission.submitted_at)}`}
                   </p>
                 </div>

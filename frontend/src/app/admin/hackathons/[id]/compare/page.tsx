@@ -96,7 +96,7 @@ function CompareContent({ hackathonId }: { hackathonId: string }) {
                 {submissions.map((s) => (
                   <th key={s.submission_id} className="min-w-[200px] px-s3 py-s2 align-bottom">
                     <p className="truncate font-prose text-[15px] font-semibold text-txt-hi">
-                      {s.repo_name ?? "Untitled repository"}
+                      {s.team_name ?? s.repo_name ?? "Untitled repository"}
                     </p>
                     <p className="truncate font-data text-[11px] uppercase tracking-[0.1em] text-txt-lo">
                       {s.participant_name} {s.rank !== null && `· Rank ${s.rank}`}

@@ -17,6 +17,7 @@ class RankingResponse(BaseModel):
     hackathon_id: uuid.UUID
     submission_id: uuid.UUID
     repo_name: str | None
+    team_name: str | None
     participant_name: str | None
     rank: int
     percentile: float | None
