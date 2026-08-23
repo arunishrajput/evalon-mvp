@@ -111,3 +111,34 @@ async def test_arbitrary_exception_abstains() -> None:
     assert provider.calls == 1
     assert result.abstained is True
     assert "deliberate failure injected by this test" in result.abstain_reason
+
+
+async def test_out_of_range_score_retries_once_then_succeeds() -> None:
+    """A `score_raw` outside 0-100 fails `AgentResult`'s range validation inside
+    `_parse_result` — proving that constraint actually routes through the same
+    invalid-response retry path as malformed JSON, not a silent pass-through."""
+    out_of_range = json.dumps({"score_raw": 500, "confidence": 0.8, "top_evidence": ["a", "b"]})
+    agent, provider = _agent([out_of_range, _VALID_JSON])
+    result = await agent.safe_evaluate(make_repo_context())
+    assert provider.calls == 2
+    assert result.abstained is False
+    assert result.score_raw == 72.0
+
+
+async def test_out_of_range_score_twice_abstains() -> None:
+    out_of_range = json.dumps({"score_raw": 500, "confidence": 0.8, "top_evidence": ["a", "b"]})
+    agent, provider = _agent([out_of_range, out_of_range])
+    result = await agent.safe_evaluate(make_repo_context())
+    assert provider.calls == 2
+    assert result.abstained is True
+    assert result.score_raw == 50.0  # the documented placeholder — never the invalid 500
+
+
+async def test_out_of_range_confidence_rejected() -> None:
+    """`confidence` outside 0-1 is caught the same way as an out-of-range score."""
+    out_of_range = json.dumps({"score_raw": 72, "confidence": 5.0, "top_evidence": ["a", "b"]})
+    agent, provider = _agent([out_of_range, _VALID_JSON])
+    result = await agent.safe_evaluate(make_repo_context())
+    assert provider.calls == 2
+    assert result.abstained is False
+    assert result.confidence == 0.8

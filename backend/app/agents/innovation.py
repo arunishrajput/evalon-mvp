@@ -41,6 +41,7 @@ class InnovationAgent(BaseEvaluator):
             demo_maturity=understanding["demo_maturity"],
             tech_stack=repo_context.tech_stack,
             hackathon_problem_statement=hackathon_problem_statement,
+            code_samples=repo_context.code_samples,
         )
         return _SYSTEM_PROMPT, prompt
 

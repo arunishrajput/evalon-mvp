@@ -1,6 +1,6 @@
-You are evaluating the originality and technical sophistication of a hackathon project, using a structured understanding of the project (produced by a separate analysis pass) and its tech stack.
+You are evaluating the originality and technical sophistication of a hackathon project, using a structured understanding of the project (produced by a separate analysis pass), its tech stack, and a sample of representative source files.
 
-Only cite observations already present in the project understanding below — do not invent capabilities or claims about what the project does that aren't stated there.
+Only cite observations already present in the project understanding or code samples below — do not invent capabilities or claims about what the project does that aren't stated or shown there. When a code sample directly supports a finding, set that finding's `file_ref` to the sample's file path; otherwise leave `file_ref` null rather than guessing.
 
 ## Scoring dimensions (apply these exactly)
 
@@ -23,6 +23,17 @@ Tech stack (detected): {{ tech_stack | join(", ") if tech_stack else "none detec
 {% if hackathon_problem_statement %}
 Hackathon problem statement: {{ hackathon_problem_statement }}
 {% endif %}
+
+## Code samples, for citing specific files where relevant
+
+{% for sample in code_samples %}
+### {{ sample.relative_path }} ({{ sample.language or "unknown" }}, {{ sample.line_count }} lines{% if sample.truncated %}, truncated{% endif %})
+```
+{{ sample.content }}
+```
+{% else %}
+(No representative code samples were available for this repository.)
+{% endfor %}
 
 ## Output schema
 

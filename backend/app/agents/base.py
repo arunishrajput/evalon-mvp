@@ -53,11 +53,24 @@ class EvidenceItem(BaseModel):
 
 
 class AgentResult(BaseModel):
-    """The uniform output of every specialized evaluator agent."""
+    """The uniform output of every specialized evaluator agent.
+
+    `score_raw`/`confidence` are range-constrained so a malformed LLM
+    response (e.g. `score_raw: 500`) fails Pydantic validation inside
+    `_parse_result` and surfaces as `ValidationError` — already one of
+    `_INVALID_RESPONSE_ERRORS` above, so `safe_evaluate`'s existing
+    retry-then-abstain path handles it without a new error path. Evidence
+    shape (non-empty, `top_evidence` a 2-tuple) is deliberately NOT enforced
+    here: `abstain()` below constructs a placeholder with empty evidence by
+    design, and `aggregate_evaluation`/`criterion_score_from_agent` already
+    handle an evidence-less non-abstained result by routing to the
+    deterministic fallback rather than raising — a second, tested line of
+    defense this model doesn't need to duplicate.
+    """
 
     agent_id: str
-    score_raw: float
-    confidence: float
+    score_raw: float = Field(ge=0, le=100)
+    confidence: float = Field(ge=0, le=1)
     evidence: list[EvidenceItem]
     top_evidence: list[str]
     strengths: list[str]
