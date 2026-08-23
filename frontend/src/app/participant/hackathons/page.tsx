@@ -29,6 +29,9 @@ const SUBMISSION_STATUS_LABEL: Record<string, string> = {
 function HackathonCard({ hackathon, me }: { hackathon: Hackathon; me: HackathonMe | undefined }) {
   const copy = STATUS_COPY[hackathon.status];
   const hasLiveSubmission = !!me?.submission_status && me.submission_status !== "failed";
+  // Mirrors the backend gate in `_require_rankings_visible` (app/api/v1/rankings.py) — only
+  // show the link when the participant-facing leaderboard would actually be visible to them.
+  const canViewLeaderboard = hackathon.status === "finalized" || hackathon.settings.show_rankings_before_finalization;
 
   return (
     <li className="flex items-center justify-between gap-s4 rounded-card border border-rule bg-ink-50 px-s4 py-s4">
@@ -41,30 +44,40 @@ function HackathonCard({ hackathon, me }: { hackathon: Hackathon; me: HackathonM
           {me?.submission_status ? SUBMISSION_STATUS_LABEL[me.submission_status] : copy.label}
         </p>
       </div>
-      {hasLiveSubmission && me?.submission_status === "completed" && (
-        <Link
-          href={`/participant/evaluation/${me.submission_id}`}
-          className="shrink-0 rounded-card border border-rule-strong px-s4 py-s2 font-prose text-[13px] font-medium text-txt-hi hover:bg-ink-100"
-        >
-          View report
-        </Link>
-      )}
-      {hasLiveSubmission && me?.submission_status !== "completed" && (
-        <Link
-          href={`/participant/evaluation/${me.submission_id}`}
-          className="shrink-0 rounded-card border border-rule-strong px-s4 py-s2 font-prose text-[13px] font-medium text-txt-hi hover:bg-ink-100"
-        >
-          View progress
-        </Link>
-      )}
-      {!hasLiveSubmission && copy.action && (
-        <Link
-          href={`/participant/submit/${hackathon.id}`}
-          className="shrink-0 rounded-card bg-signal px-s4 py-s2 font-prose text-[13px] font-medium text-txt-inv hover:bg-signal-dim"
-        >
-          {copy.action}
-        </Link>
-      )}
+      <div className="flex shrink-0 items-center gap-s2">
+        {canViewLeaderboard && (
+          <Link
+            href={`/participant/leaderboard/${hackathon.id}`}
+            className="rounded-card border border-rule-strong px-s4 py-s2 font-prose text-[13px] font-medium text-txt-hi hover:bg-ink-100"
+          >
+            View leaderboard
+          </Link>
+        )}
+        {hasLiveSubmission && me?.submission_status === "completed" && (
+          <Link
+            href={`/participant/evaluation/${me.submission_id}`}
+            className="rounded-card border border-rule-strong px-s4 py-s2 font-prose text-[13px] font-medium text-txt-hi hover:bg-ink-100"
+          >
+            View report
+          </Link>
+        )}
+        {hasLiveSubmission && me?.submission_status !== "completed" && (
+          <Link
+            href={`/participant/evaluation/${me.submission_id}`}
+            className="rounded-card border border-rule-strong px-s4 py-s2 font-prose text-[13px] font-medium text-txt-hi hover:bg-ink-100"
+          >
+            View progress
+          </Link>
+        )}
+        {!hasLiveSubmission && copy.action && (
+          <Link
+            href={`/participant/submit/${hackathon.id}`}
+            className="rounded-card bg-signal px-s4 py-s2 font-prose text-[13px] font-medium text-txt-inv hover:bg-signal-dim"
+          >
+            {copy.action}
+          </Link>
+        )}
+      </div>
     </li>
   );
 }
