@@ -40,6 +40,20 @@ module.exports = {
           DEFAULT: "var(--ok)",
           wash: "var(--ok-wash)",
         },
+        violet: {
+          DEFAULT: "var(--violet)",
+          dim: "var(--violet-dim)",
+          wash: "var(--violet-wash)",
+        },
+        cyan: {
+          DEFAULT: "var(--cyan)",
+          dim: "var(--cyan-dim)",
+          wash: "var(--cyan-wash)",
+        },
+      },
+      backgroundImage: {
+        aurora: "var(--gradient-aurora)",
+        cta: "var(--gradient-cta)",
       },
       fontFamily: {
         data: ["var(--font-data)"],

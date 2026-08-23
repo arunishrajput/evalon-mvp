@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { motion, MotionConfig, type Variants } from "framer-motion";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -38,6 +39,16 @@ function fromCriteria(criteria: Criterion[]): DraftCriterion[] {
     agentId: c.agent_id ?? "",
   }));
 }
+
+const rowContainer: Variants = {
+  hidden: {},
+  show: { transition: { staggerChildren: 0.05 } },
+};
+
+const rowItem: Variants = {
+  hidden: { opacity: 0, y: 8 },
+  show: { opacity: 1, y: 0, transition: { duration: 0.3, ease: [0.2, 0.8, 0.2, 1] } },
+};
 
 function duplicateAgentIds(rows: DraftCriterion[]): Set<string> {
   const seen = new Map<string, number>();
@@ -133,12 +144,17 @@ export function CriteriaEditor({
   }
 
   return (
+    <MotionConfig reducedMotion="user">
     <div className="mt-s3">
-      <div className="flex flex-col gap-s3">
+      <motion.div variants={rowContainer} initial="hidden" animate="show" className="flex flex-col gap-s3">
         {rows.map((row, index) => {
           const dup = row.agentId && dupes.has(row.agentId);
           return (
-            <div key={index} className="rounded-card border border-rule bg-ink-50 p-s3">
+            <motion.div
+              key={index}
+              variants={rowItem}
+              className="rounded-card border border-rule bg-ink-50 p-s3 transition-colors duration-fast ease-evalon hover:border-rule-strong"
+            >
               <div className="grid grid-cols-1 gap-s3 sm:grid-cols-[2fr_1fr_1.4fr_auto]">
                 <div className="flex flex-col gap-s1">
                   <Label htmlFor={`crit-name-${index}`}>Name</Label>
@@ -205,10 +221,10 @@ export function CriteriaEditor({
                   placeholder="What judges should look for"
                 />
               </div>
-            </div>
+            </motion.div>
           );
         })}
-      </div>
+      </motion.div>
 
       <div className="mt-s3 flex flex-wrap items-center justify-between gap-s3">
         <Button type="button" variant="outline" size="sm" onClick={addRow}>
@@ -217,6 +233,13 @@ export function CriteriaEditor({
         <span className={cn("font-data text-[13px] tabular-nums", sumOk ? "text-ok" : "text-fail")}>
           Total: {sumPct.toFixed(1)}%{!sumOk && " — must equal 100%"}
         </span>
+      </div>
+
+      <div className="mt-s2 h-1 w-full overflow-hidden rounded-full bg-rule">
+        <div
+          className={cn("h-full transition-all duration-base ease-evalon", sumOk ? "bg-ok" : "bg-aurora")}
+          style={{ width: `${Math.min(100, sumPct)}%` }}
+        />
       </div>
 
       {error && (
@@ -232,5 +255,6 @@ export function CriteriaEditor({
         {saved && <span className="font-data text-[11px] uppercase tracking-[0.14em] text-ok">Saved</span>}
       </div>
     </div>
+    </MotionConfig>
   );
 }

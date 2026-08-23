@@ -1,3 +1,6 @@
+"use client";
+
+import { motion } from "framer-motion";
 import { cn } from "@/lib/utils";
 
 export type ModelQueueState = "idle" | "loading" | "in_use" | "queued" | "unreachable";
@@ -57,7 +60,12 @@ export function ModelQueueIndicator({ state, queuedCount, etaSeconds, label, exp
 
   if (expanded) {
     return (
-      <div className={cn("rounded-card border border-rule bg-ink-50 p-s4", className)}>
+      <motion.div
+        initial={{ opacity: 0, y: 6 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.25, ease: [0.2, 0.8, 0.2, 1] }}
+        className={cn("rounded-card border border-rule bg-ink-50 p-s4", className)}
+      >
         <div className="flex items-center gap-s2">
           <span className={cn("h-[6px] w-[6px] shrink-0 rounded-full", DOT_CLASS[state])} />
           <span className={LABEL_CLASS}>{text}</span>
@@ -80,12 +88,15 @@ export function ModelQueueIndicator({ state, queuedCount, etaSeconds, label, exp
             <dd className={cn(VALUE_CLASS, "tabular-nums")}>{expanded.etaSeconds.toFixed(0)}s</dd>
           </div>
         </dl>
-      </div>
+      </motion.div>
     );
   }
 
   return (
-    <div
+    <motion.div
+      initial={{ opacity: 0, x: 8 }}
+      animate={{ opacity: 1, x: 0 }}
+      transition={{ duration: 0.25, ease: [0.2, 0.8, 0.2, 1] }}
       className={cn(
         "fixed bottom-s5 right-s5 z-40 flex w-[220px] items-center gap-s2 rounded-card border border-rule bg-ink-100 px-s3 py-s2",
         className,
@@ -93,6 +104,6 @@ export function ModelQueueIndicator({ state, queuedCount, etaSeconds, label, exp
     >
       <span className={cn("h-[6px] w-[6px] shrink-0 rounded-full", DOT_CLASS[state])} />
       <span className={cn(LABEL_CLASS, "text-txt-mid")}>{text}</span>
-    </div>
+    </motion.div>
   );
 }

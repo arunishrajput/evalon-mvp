@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { useParams, useRouter } from "next/navigation";
+import { AnimatePresence, motion, MotionConfig } from "framer-motion";
 import { AppShell } from "@/components/layout/AppShell";
 import { Verdict } from "@/components/evaluation/Verdict";
 import { CompareCard } from "@/components/evaluation/CompareCard";
@@ -36,16 +37,21 @@ const QUEUE_LABEL_FOR_COMPOSER: Partial<Record<ComposerState, string>> = {
 function MessageBubble({ message }: { message: ChatMessageResponse }) {
   const isUser = message.role === "user";
   return (
-    <div className={cn("flex", isUser ? "justify-end" : "justify-start")}>
+    <motion.div
+      initial={{ opacity: 0, y: 8 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.25, ease: [0.2, 0.8, 0.2, 1] }}
+      className={cn("flex", isUser ? "justify-end" : "justify-start")}
+    >
       <div
         className={cn(
           "max-w-[80%] rounded-card px-s4 py-s3 font-prose text-[15px] leading-[1.6]",
-          isUser ? "bg-signal text-txt-inv" : "border border-rule bg-ink-50 text-txt-hi",
+          isUser ? "bg-cta text-txt-inv" : "border border-rule bg-ink-50 text-txt-hi",
         )}
       >
         {message.content || (!isUser ? "…" : "")}
       </div>
-    </div>
+    </motion.div>
   );
 }
 
@@ -96,29 +102,36 @@ export default function MentorPage() {
 
   return (
     <AppShell>
-      <main className="mx-auto grid max-w-[1280px] gap-s5 px-s5 py-s8 lg:grid-cols-[360px_1fr]">
-        <aside className="flex flex-col gap-s5">
-          <header>
-            <h1 className="font-data text-[20px] font-medium leading-[1.2] tracking-[-0.01em] text-txt-hi">
-              Your mentor
-            </h1>
-            <p className="mt-s1 font-data text-[13px] text-txt-lo">
-              {submission?.repo_name ?? submission?.repo_url ?? "…"}
-            </p>
-          </header>
+      <MotionConfig reducedMotion="user">
+        <main className="mx-auto grid max-w-[1280px] gap-s5 px-s5 py-s8 lg:grid-cols-[360px_1fr]">
+          <aside className="flex flex-col gap-s5">
+            <header>
+              <h1 className="font-data text-[20px] font-medium leading-[1.2] tracking-[-0.01em] text-txt-hi">
+                Your mentor
+              </h1>
+              <p className="mt-s1 font-data text-[13px] text-txt-lo">
+                {submission?.repo_name ?? submission?.repo_url ?? "…"}
+              </p>
+            </header>
 
-          {report && (
-            <Verdict
-              label="Overall score"
-              score={report.scores.overall}
-              evidence={pairEvidence(report.strengths)}
-              derivation={report.degraded ? "fallback" : "ai"}
-              size="default"
-            />
-          )}
+            {report && (
+              <div className="relative">
+                <div
+                  aria-hidden="true"
+                  className="absolute -inset-4 -z-10 rounded-modal bg-[var(--signal-glow)] opacity-25 blur-[48px]"
+                />
+                <Verdict
+                  label="Overall score"
+                  score={report.scores.overall}
+                  evidence={pairEvidence(report.strengths)}
+                  derivation={report.degraded ? "fallback" : "ai"}
+                  size="default"
+                />
+              </div>
+            )}
 
-          {report && <CompareCard comparative={report.comparative} />}
-        </aside>
+            {report && <CompareCard comparative={report.comparative} />}
+          </aside>
 
         <section className="flex min-h-[560px] flex-col rounded-card border border-rule bg-ink-50">
           {chat.degradedNotice && (
@@ -157,7 +170,7 @@ export default function MentorPage() {
                           type="button"
                           onClick={() => submit(opener)}
                           disabled={composerDisabled}
-                          className="rounded-card border border-rule-strong px-s4 py-s2 font-prose text-[13px] text-txt-hi hover:bg-ink-100 disabled:cursor-not-allowed disabled:opacity-50"
+                          className="rounded-card border border-rule-strong px-s4 py-s2 font-prose text-[13px] text-txt-hi transition-colors duration-fast ease-evalon hover:border-signal hover:bg-ink-100 disabled:cursor-not-allowed disabled:opacity-50"
                         >
                           {opener}
                         </button>
@@ -166,9 +179,11 @@ export default function MentorPage() {
                   </div>
                 )}
 
-                {chat.messages.map((message) => (
-                  <MessageBubble key={message.id} message={message} />
-                ))}
+                <AnimatePresence initial={false}>
+                  {chat.messages.map((message) => (
+                    <MessageBubble key={message.id} message={message} />
+                  ))}
+                </AnimatePresence>
                 {chat.error && (
                   <p className="font-prose text-[13px] text-fail" role="alert">
                     {chat.error}
@@ -220,7 +235,8 @@ export default function MentorPage() {
             </>
           )}
         </section>
-      </main>
+        </main>
+      </MotionConfig>
     </AppShell>
   );
 }

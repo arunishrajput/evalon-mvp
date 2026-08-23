@@ -226,7 +226,7 @@ export function ProgressStream({ submissionId, className, onTerminal }: Progress
         <button
           type="button"
           onClick={() => setExpanded(true)}
-          className="flex w-full items-center justify-between px-s4 py-s3 text-left"
+          className="flex w-full items-center justify-between rounded-card px-s4 py-s3 text-left transition-colors duration-fast ease-evalon hover:bg-ink-100"
           aria-expanded={false}
         >
           <span className="font-data text-[12px] font-medium uppercase tracking-[0.1em] text-txt-mid">
@@ -248,7 +248,7 @@ export function ProgressStream({ submissionId, className, onTerminal }: Progress
             <button
               type="button"
               onClick={() => setExpanded(false)}
-              className="mt-s2 flex items-center gap-s1 px-s3 font-data text-[11px] uppercase tracking-[0.1em] text-txt-lo hover:text-txt-mid"
+              className="mt-s2 flex items-center gap-s1 px-s3 font-data text-[11px] uppercase tracking-[0.1em] text-txt-lo transition-colors duration-fast ease-evalon hover:text-txt-mid"
               aria-expanded={true}
             >
               <span aria-hidden="true">▴</span> Collapse

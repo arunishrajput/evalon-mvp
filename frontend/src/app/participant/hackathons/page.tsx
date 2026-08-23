@@ -3,12 +3,25 @@
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { motion, MotionConfig, type Variants } from "framer-motion";
 import { AppShell } from "@/components/layout/AppShell";
+import { AuroraBackdrop } from "@/components/layout/AuroraBackdrop";
+import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/degradation/EmptyState";
 import { api, ApiError } from "@/lib/api";
 import { useAuthStore } from "@/store/auth";
 import { useAuthHydrated } from "@/store/useAuthHydrated";
 import type { Hackathon, HackathonMe, HackathonStatus, PaginatedResponse } from "@/lib/types";
+
+const listContainer: Variants = {
+  hidden: {},
+  show: { transition: { staggerChildren: 0.06 } },
+};
+
+const listItem: Variants = {
+  hidden: { opacity: 0, y: 8 },
+  show: { opacity: 1, y: 0, transition: { duration: 0.3, ease: [0.2, 0.8, 0.2, 1] } },
+};
 
 const STATUS_COPY: Record<HackathonStatus, { label: string; action: string | null }> = {
   draft: { label: "Not open yet", action: null },
@@ -34,7 +47,11 @@ function HackathonCard({ hackathon, me }: { hackathon: Hackathon; me: HackathonM
   const canViewLeaderboard = hackathon.status === "finalized" || hackathon.settings.show_rankings_before_finalization;
 
   return (
-    <li className="flex items-center justify-between gap-s4 rounded-card border border-rule bg-ink-50 px-s4 py-s4">
+    <motion.li
+      variants={listItem}
+      whileHover={{ y: -2 }}
+      className="flex items-center justify-between gap-s4 rounded-card border border-rule bg-ink-50 px-s4 py-s4 transition-colors duration-fast ease-evalon hover:border-rule-strong"
+    >
       <div>
         <p className="font-prose text-[15px] font-medium text-txt-hi">{hackathon.title}</p>
         {hackathon.description && (
@@ -46,39 +63,27 @@ function HackathonCard({ hackathon, me }: { hackathon: Hackathon; me: HackathonM
       </div>
       <div className="flex shrink-0 items-center gap-s2">
         {canViewLeaderboard && (
-          <Link
-            href={`/participant/leaderboard/${hackathon.id}`}
-            className="rounded-card border border-rule-strong px-s4 py-s2 font-prose text-[13px] font-medium text-txt-hi hover:bg-ink-100"
-          >
-            View leaderboard
-          </Link>
+          <Button variant="outline" size="sm" asChild>
+            <Link href={`/participant/leaderboard/${hackathon.id}`}>View leaderboard</Link>
+          </Button>
         )}
         {hasLiveSubmission && me?.submission_status === "completed" && (
-          <Link
-            href={`/participant/evaluation/${me.submission_id}`}
-            className="rounded-card border border-rule-strong px-s4 py-s2 font-prose text-[13px] font-medium text-txt-hi hover:bg-ink-100"
-          >
-            View report
-          </Link>
+          <Button variant="outline" size="sm" asChild>
+            <Link href={`/participant/evaluation/${me.submission_id}`}>View report</Link>
+          </Button>
         )}
         {hasLiveSubmission && me?.submission_status !== "completed" && (
-          <Link
-            href={`/participant/evaluation/${me.submission_id}`}
-            className="rounded-card border border-rule-strong px-s4 py-s2 font-prose text-[13px] font-medium text-txt-hi hover:bg-ink-100"
-          >
-            View progress
-          </Link>
+          <Button variant="outline" size="sm" asChild>
+            <Link href={`/participant/evaluation/${me.submission_id}`}>View progress</Link>
+          </Button>
         )}
         {!hasLiveSubmission && copy.action && (
-          <Link
-            href={`/participant/submit/${hackathon.id}`}
-            className="rounded-card bg-signal px-s4 py-s2 font-prose text-[13px] font-medium text-txt-inv hover:bg-signal-dim"
-          >
-            {copy.action}
-          </Link>
+          <Button size="sm" asChild>
+            <Link href={`/participant/submit/${hackathon.id}`}>{copy.action}</Link>
+          </Button>
         )}
       </div>
-    </li>
+    </motion.li>
   );
 }
 
@@ -116,33 +121,38 @@ export default function ParticipantHackathonsPage() {
 
   return (
     <AppShell>
-      <main className="mx-auto max-w-[720px] px-s5 py-s8">
-        <h1 className="font-prose text-[24px] font-semibold leading-[1.3] text-txt-hi">Hackathons</h1>
+      <MotionConfig reducedMotion="user">
+        <main className="relative overflow-hidden">
+          <AuroraBackdrop variant="ambient" />
+          <div className="relative z-10 mx-auto max-w-[720px] px-s5 py-s8">
+            <h1 className="font-prose text-[24px] font-semibold leading-[1.3] text-txt-hi">Hackathons</h1>
 
-        {error && (
-          <div className="mt-s5">
-            <EmptyState title="Couldn't load hackathons" message={error} tone="fail" />
+            {error && (
+              <div className="mt-s5">
+                <EmptyState title="Couldn't load hackathons" message={error} tone="fail" />
+              </div>
+            )}
+
+            {!error && hackathons === null && (
+              <p className="mt-s5 font-data text-[11px] font-medium uppercase tracking-[0.14em] text-txt-lo">Loading…</p>
+            )}
+
+            {!error && hackathons !== null && hackathons.length === 0 && (
+              <div className="mt-s5">
+                <EmptyState title="No hackathons yet" message="Check back once an organizer opens one for submissions." />
+              </div>
+            )}
+
+            {!error && hackathons !== null && hackathons.length > 0 && (
+              <motion.ul variants={listContainer} initial="hidden" animate="show" className="mt-s5 flex flex-col gap-s3">
+                {hackathons.map((hackathon) => (
+                  <HackathonCard key={hackathon.id} hackathon={hackathon} me={meByHackathon[hackathon.id]} />
+                ))}
+              </motion.ul>
+            )}
           </div>
-        )}
-
-        {!error && hackathons === null && (
-          <p className="mt-s5 font-data text-[11px] font-medium uppercase tracking-[0.14em] text-txt-lo">Loading…</p>
-        )}
-
-        {!error && hackathons !== null && hackathons.length === 0 && (
-          <div className="mt-s5">
-            <EmptyState title="No hackathons yet" message="Check back once an organizer opens one for submissions." />
-          </div>
-        )}
-
-        {!error && hackathons !== null && hackathons.length > 0 && (
-          <ul className="mt-s5 flex flex-col gap-s3">
-            {hackathons.map((hackathon) => (
-              <HackathonCard key={hackathon.id} hackathon={hackathon} me={meByHackathon[hackathon.id]} />
-            ))}
-          </ul>
-        )}
-      </main>
+        </main>
+      </MotionConfig>
     </AppShell>
   );
 }

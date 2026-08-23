@@ -1,7 +1,9 @@
 "use client";
 
 import * as React from "react";
+import { motion } from "framer-motion";
 import { Radar, PolarAngleAxis, PolarGrid, PolarRadiusAxis, RadarChart, ResponsiveContainer } from "recharts";
+import { cn } from "@/lib/utils";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { EvidencePopover } from "./EvidencePopover";
 
@@ -92,7 +94,12 @@ export function ScoreRadarChart({ data, className }: ScoreRadarChartProps) {
   const printing = usePrintMode();
 
   return (
-    <div className={className}>
+    <motion.div
+      initial={{ opacity: 0, y: 10 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.35, ease: [0.2, 0.8, 0.2, 1] }}
+      className={cn("rounded-card border border-rule bg-ink-50 p-s5", className)}
+    >
       <div style={{ width: "100%", maxWidth: isMobile ? "100%" : 600, height: isMobile ? 320 : 400 }}>
         <ResponsiveContainer width="100%" height="100%">
           <RadarChart data={data} outerRadius={isMobile ? "60%" : "70%"}>
@@ -164,6 +171,6 @@ export function ScoreRadarChart({ data, className }: ScoreRadarChartProps) {
           ))}
         </tbody>
       </table>
-    </div>
+    </motion.div>
   );
 }

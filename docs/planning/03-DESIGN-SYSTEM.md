@@ -1,6 +1,12 @@
 # EVALON — Design System
 
-**Version:** 3.0 · Source of truth for every frontend phase (10–14). **Binding** — Claude Code reads it before writing a single component and does not substitute its own visual judgement for it.
+**Version:** 3.2 · Source of truth for every frontend phase (10–14). **Binding** — Claude Code reads it before writing a single component and does not substitute its own visual judgement for it.
+
+**Amendment history:**
+- **3.0 → 3.1:** the operator requested a more colorful, gradient-driven, playful frontend, starting with the home page. §1's blanket rejection of gradients was revised — gradients became part of the identity, but scoped: decorative/marketing surfaces only, never on anything that encodes a measurement.
+- **3.1 → 3.2:** the operator extended the request app-wide — "the Admin page, Participant page, everything... modern and playful... quirky vibes." The same scoped gradient/motion layer from 3.1 is now applied across every admin and participant page and their supporting components (`AdminRail`, dashboard cards, `LeaderboardRow`, `AgentResultCard`, `EvidencePopover`, degradation components, etc.), plus a new `AuroraBackdrop` variant (`"subtle"` — a single, barely-there blob) for page headers on data-dense screens that shouldn't get the fuller `hero`/`ambient` treatment.
+
+The binding core this document exists to protect — the Verdict signature, the confidence-legend color semantics, the degradation matrix, the accessibility floor, the voice rules, the build order — is unchanged across both amendments. This remains an amendment, not a rewrite.
 
 ---
 
@@ -9,8 +15,10 @@
 ### The one-line brief
 > Evalon is a **measuring instrument**, not a dashboard. It reads code and returns a reading with its working shown.
 
-### What that rules out
-Not a SaaS analytics product. Not a leaderboard app. Not gradient hero + glassmorphism + floating cards, which is where every AI-generated dark UI lands. The reference points are **oscilloscope readouts, lab notebooks, and code review diffs** — surfaces where a number is never allowed to appear without the measurement that produced it.
+### What that rules out — and what it doesn't (revised, v3.1)
+Not a SaaS analytics product. Not a leaderboard app. The reference points are **oscilloscope readouts, lab notebooks, and code review diffs** — surfaces where a number is never allowed to appear without the measurement that produced it.
+
+Gradients and glow are no longer rejected outright — they're scoped, and as of v3.2 that scope is app-wide, not just the home page. They belong on **decorative and chrome surfaces**: hero/page-header backdrops (`AuroraBackdrop`, in `hero`/`ambient`/`subtle` intensities depending on how data-dense the page is), gradient text-clip moments, the primary button's fill, ambient glow halos behind cards, hover-lift and entrance motion on cards/rows/lists, a sliding active-tab indicator. They are never allowed anywhere a measurement is encoded: no gradient or accent color ever touches a score number, evidence text, a `Verdict`, a radar chart's `--signal`/`--warn` strokes, or any degradation component's functional color (`DegradedBanner`, `AgentAbstainedBadge`, `ModelQueueIndicator`, `ProgressStream`'s stage-state colors) — those stay exactly as flat and binary as before, everywhere they appear across admin and participant pages alike. The confidence-legend palette in §1 below and the Verdict anatomy in §4 remain the actual epistemology of the product; the new gradient/motion layer sits outside that system entirely, dressing the surfaces that were always allowed to be inviting without touching the surfaces that have to be trustworthy.
 
 ### The signature: **The Verdict**
 The one thing this product will be remembered by. A score in Evalon is **never rendered alone**. Every score — hero, criterion row, radar axis, leaderboard cell, comparison column — is bound to a *rule* whose fill length encodes the value, and to the **two findings that drove it**, set directly beneath in mono. The number and its evidence are one component. You cannot render one without the other, because the component API does not let you.
@@ -83,6 +91,26 @@ Boldness is spent entirely on The Verdict and the progress stream's commit anima
   --ok:      #34d399;
   --ok-wash: rgba(52,211,153,.10);
 
+  /* ── Violet + Cyan: decorative accent, added v3.1 — hero/marketing
+     surfaces only. Never on score numbers, evidence text, or degradation
+     states; the confidence-legend colors above remain the only
+     score-encoding palette. ────────────────────────────────────────────── */
+  --violet-400: #a78bfa;  /* lighter stop — used only inside --gradient-cta, for text-on-fill contrast headroom */
+  --violet:     #8b5cf6;
+  --violet-dim: #7c3aed;
+  --violet-wash: rgba(139,92,246,.12);
+  --violet-glow: rgba(139,92,246,.28);
+
+  --cyan:      #22d3ee;
+  --cyan-dim:  #06b6d4;
+  --cyan-wash: rgba(34,211,238,.12);
+  --cyan-glow: rgba(34,211,238,.28);
+
+  /* ── Gradients: decoration only — hero backdrop, headline text-clip,
+     primary button fill, ambient card halos. ───────────────────────────── */
+  --gradient-aurora: linear-gradient(135deg, var(--signal) 0%, var(--violet) 50%, var(--cyan) 100%);
+  --gradient-cta:    linear-gradient(135deg, var(--signal) 0%, var(--violet-400) 100%);
+
   /* ── Type ─────────────────────────────────────────────────── */
   --font-data: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
   --font-prose: "Inter", ui-sans-serif, system-ui, sans-serif;
@@ -114,7 +142,10 @@ colors: {
   warn:   { DEFAULT:'var(--warn)', dim:'var(--warn-dim)', wash:'var(--warn-wash)' },
   fail:   { DEFAULT:'var(--fail)', wash:'var(--fail-wash)' },
   ok:     { DEFAULT:'var(--ok)', wash:'var(--ok-wash)' },
+  violet: { DEFAULT:'var(--violet)', dim:'var(--violet-dim)', wash:'var(--violet-wash)' },
+  cyan:   { DEFAULT:'var(--cyan)', dim:'var(--cyan-dim)', wash:'var(--cyan-wash)' },
 },
+backgroundImage: { aurora: 'var(--gradient-aurora)', cta: 'var(--gradient-cta)' },
 fontFamily: { data:['var(--font-data)'], prose:['var(--font-prose)'] },
 borderRadius: { chip:'2px', card:'6px', modal:'10px' },
 ```
@@ -223,7 +254,7 @@ Attached to: every radar axis label, every criterion row, every leaderboard scor
 Legend is custom, not Recharts' default: two hairline swatches with `label` type. Axis labels are clickable and open the popover. 600px max on desktop, full-width and 320px tall on mobile with axis labels abbreviated to 3 characters. Animates once on mount (800ms); never re-animates on data refresh.
 
 ### ProgressStream
-The **only** place numbered markers are allowed — the pipeline genuinely is an ordered sequence, so the numbers carry real information.
+The pipeline genuinely is an ordered sequence, so numbered markers carry real information here — and, as of v3.1, in exactly one other place: the home page's "How it works" section numbers the same real sequence (clone → analyze → explain) at marketing altitude, using the numeral convention only, not ProgressStream's live-status chrome (rail, pulsing dot, checkmark) — that chrome specifically encodes *live* per-run state and would misrepresent a static list. Nowhere else gets numbered markers.
 
 ```
 01  ✓  CLONE REPOSITORY              2.1s     ← done: mint check, --text-mid
@@ -356,8 +387,10 @@ Every row is a state the demo may hit. Every row has a defined visual. **Nothing
 | Popover | fade + 2px lift | 120ms |
 | Stat card change | count-up | 400ms |
 | Route change | fade only | 150ms |
+| Hero entrance stagger *(v3.1)* | fade + 12px rise, 0.12s stagger — framer-motion | 500ms/item |
+| How-it-works reveal *(v3.1)* | fade + rise on scroll into view, once — framer-motion | 500ms/item |
 
-Everything else is instant. `@media (prefers-reduced-motion: reduce)` sets all durations to 1ms and replaces count-ups with final values — no exceptions, including the score reveal.
+Everything else is instant. `@media (prefers-reduced-motion: reduce)` sets all durations to 1ms and replaces count-ups with final values — no exceptions, including the score reveal. The two v3.1 rows are the only framer-motion-driven entries in this table; every other row stays CSS `@keyframes` as before. Because framer-motion's animations are invisible to the CSS-only `prefers-reduced-motion` override above, both rows are wrapped in framer-motion's own `<MotionConfig reducedMotion="user">` so they honor the same preference through a second, necessary mechanism.
 
 ---
 

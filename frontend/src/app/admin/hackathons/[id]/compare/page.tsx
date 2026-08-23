@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
+import { motion, MotionConfig } from "framer-motion";
 import { AdminShell } from "@/components/layout/AdminShell";
 import { EmptyState } from "@/components/degradation/EmptyState";
 import { Verdict } from "@/components/evaluation/Verdict";
@@ -80,7 +81,13 @@ function CompareContent({ hackathonId }: { hackathonId: string }) {
       )}
 
       {submissions.length > 0 && (
-        <div className="overflow-x-auto">
+        <MotionConfig reducedMotion="user">
+        <motion.div
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.4, ease: [0.2, 0.8, 0.2, 1] }}
+          className="overflow-x-auto"
+        >
           <table className="w-full min-w-[560px] border-collapse">
             <thead>
               <tr className="border-b border-rule text-left">
@@ -174,7 +181,8 @@ function CompareContent({ hackathonId }: { hackathonId: string }) {
               </tr>
             </tbody>
           </table>
-        </div>
+        </motion.div>
+        </MotionConfig>
       )}
     </AdminShell>
   );

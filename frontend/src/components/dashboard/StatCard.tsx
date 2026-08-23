@@ -22,7 +22,12 @@ export function StatCard({ label, value, delta, className }: StatCardProps) {
   const displayValue = useCountUp(value, COUNT_UP_MS, { from: "previous" });
 
   return (
-    <div className={cn("rounded-card border border-rule bg-ink-50 p-s4", className)}>
+    <div
+      className={cn(
+        "rounded-card border border-rule bg-ink-50 p-s4 transition-all duration-fast ease-evalon hover:-translate-y-[2px] hover:border-rule-strong hover:shadow-[0_0_24px_-14px_var(--signal-glow)]",
+        className,
+      )}
+    >
       <span className="font-data text-[11px] font-medium uppercase leading-none tracking-[0.14em] text-txt-lo">
         {label}
       </span>

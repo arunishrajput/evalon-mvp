@@ -2,7 +2,9 @@
 
 import * as React from "react";
 import { useParams, useRouter } from "next/navigation";
+import { MotionConfig } from "framer-motion";
 import { AppShell } from "@/components/layout/AppShell";
+import { AuroraBackdrop } from "@/components/layout/AuroraBackdrop";
 import { EmptyState } from "@/components/degradation/EmptyState";
 import { LeaderboardRow } from "@/components/leaderboard/LeaderboardRow";
 import { api, ApiError } from "@/lib/api";
@@ -65,56 +67,63 @@ export default function ParticipantLeaderboardPage() {
 
   return (
     <AppShell hackathonContext={hackathon?.title}>
-      <main className="mx-auto max-w-[720px] px-s5 py-s8">
-        <h1 className="font-data text-[28px] font-medium leading-[1.2] tracking-[-0.02em] text-txt-hi">Leaderboard</h1>
+      <MotionConfig reducedMotion="user">
+        <main className="relative overflow-hidden">
+          <AuroraBackdrop variant="subtle" />
+          <div className="relative z-10 mx-auto max-w-[720px] px-s5 py-s8">
+            <h1 className="font-data text-[28px] font-medium leading-[1.2] tracking-[-0.02em] text-txt-hi">
+              Leaderboard
+            </h1>
 
-        {locked && (
-          <div className="mt-s5">
-            <EmptyState title="Rankings not finalized" message="Rankings publish when the organizer finalizes." />
+            {locked && (
+              <div className="mt-s5">
+                <EmptyState title="Rankings not finalized" message="Rankings publish when the organizer finalizes." />
+              </div>
+            )}
+
+            {error && (
+              <div className="mt-s5">
+                <EmptyState title="Couldn't load the leaderboard" message={error} tone="fail" />
+              </div>
+            )}
+
+            {!locked && !error && rankings === null && (
+              <p className="mt-s5 font-data text-[11px] font-medium uppercase tracking-[0.14em] text-txt-lo">Loading…</p>
+            )}
+
+            {!locked && !error && rankings !== null && rankings.length === 0 && (
+              <div className="mt-s5">
+                <EmptyState title="No ranked submissions yet" message="Check back once submissions finish evaluating." />
+              </div>
+            )}
+
+            {!locked && !error && rankings !== null && rankings.length > 0 && (
+              <div className="mt-s5 overflow-hidden rounded-card border border-rule">
+                {sortedRankings.map((r) => {
+                  const isMine = r.submission_id === mySubmissionId;
+                  return (
+                    <LeaderboardRow
+                      key={r.id}
+                      rank={r.rank}
+                      repoName={r.repo_name}
+                      participantName={r.participant_name}
+                      score={isMine ? (myReport?.scores.overall ?? r.normalized_score ?? 0) : (r.normalized_score ?? 0)}
+                      verdict={
+                        isMine && myReport
+                          ? { evidence: pairEvidence(myReport.strengths), derivation: myReport.degraded ? "fallback" : "ai" }
+                          : undefined
+                      }
+                      percentile={r.percentile}
+                      isCurrentUser={isMine}
+                      href={isMine ? `/participant/evaluation/${r.submission_id}` : undefined}
+                    />
+                  );
+                })}
+              </div>
+            )}
           </div>
-        )}
-
-        {error && (
-          <div className="mt-s5">
-            <EmptyState title="Couldn't load the leaderboard" message={error} tone="fail" />
-          </div>
-        )}
-
-        {!locked && !error && rankings === null && (
-          <p className="mt-s5 font-data text-[11px] font-medium uppercase tracking-[0.14em] text-txt-lo">Loading…</p>
-        )}
-
-        {!locked && !error && rankings !== null && rankings.length === 0 && (
-          <div className="mt-s5">
-            <EmptyState title="No ranked submissions yet" message="Check back once submissions finish evaluating." />
-          </div>
-        )}
-
-        {!locked && !error && rankings !== null && rankings.length > 0 && (
-          <div className="mt-s5 overflow-hidden rounded-card border border-rule">
-            {sortedRankings.map((r) => {
-              const isMine = r.submission_id === mySubmissionId;
-              return (
-                <LeaderboardRow
-                  key={r.id}
-                  rank={r.rank}
-                  repoName={r.repo_name}
-                  participantName={r.participant_name}
-                  score={isMine ? (myReport?.scores.overall ?? r.normalized_score ?? 0) : (r.normalized_score ?? 0)}
-                  verdict={
-                    isMine && myReport
-                      ? { evidence: pairEvidence(myReport.strengths), derivation: myReport.degraded ? "fallback" : "ai" }
-                      : undefined
-                  }
-                  percentile={r.percentile}
-                  isCurrentUser={isMine}
-                  href={isMine ? `/participant/evaluation/${r.submission_id}` : undefined}
-                />
-              );
-            })}
-          </div>
-        )}
-      </main>
+        </main>
+      </MotionConfig>
     </AppShell>
   );
 }

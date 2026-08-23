@@ -24,8 +24,9 @@ export function CompareCard({ comparative }: CompareCardProps) {
   }
 
   return (
-    <div className="rounded-card border border-rule bg-ink-50 p-s5">
+    <div className="rounded-card border border-rule bg-ink-50 p-s5 transition-colors duration-fast ease-evalon hover:border-rule-strong">
       <span className="font-data text-[11px] font-medium uppercase leading-none tracking-[0.14em] text-txt-lo">
+        <span aria-hidden="true" className="mr-s2 inline-block h-[6px] w-[6px] rounded-full bg-aurora align-middle" />
         How you compare
       </span>
       <div className="mt-s3 flex flex-wrap items-baseline gap-s3 font-data text-[20px] font-medium leading-none tracking-[-0.01em] text-txt-hi">

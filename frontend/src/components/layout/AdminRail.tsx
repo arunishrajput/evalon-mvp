@@ -27,10 +27,10 @@ export function AdminRail() {
               <Link
                 href={link.href}
                 className={cn(
-                  "block border-l-2 px-s4 py-s2 font-data text-[11px] font-medium uppercase tracking-[0.14em] transition-colors",
+                  "block border-l-2 px-s4 py-s2 font-data text-[11px] font-medium uppercase tracking-[0.14em] transition-all duration-fast ease-evalon",
                   active
-                    ? "border-signal bg-signal-wash text-txt-hi"
-                    : "border-transparent text-txt-mid hover:text-txt-hi",
+                    ? "border-signal bg-signal-wash text-txt-hi shadow-[inset_16px_0_28px_-24px_var(--signal-glow)]"
+                    : "border-transparent text-txt-mid hover:translate-x-[2px] hover:border-rule-strong hover:text-txt-hi",
                 )}
               >
                 {link.label}

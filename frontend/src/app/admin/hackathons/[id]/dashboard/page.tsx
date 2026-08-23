@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { useParams, useRouter } from "next/navigation";
+import { motion, MotionConfig } from "framer-motion";
 import { AdminShell } from "@/components/layout/AdminShell";
 import { EmptyState } from "@/components/degradation/EmptyState";
 import { LiveDashboard } from "@/components/dashboard/LiveDashboard";
@@ -49,7 +50,17 @@ export default function AdminHackathonDashboardPage() {
         <p className="font-data text-[11px] font-medium uppercase tracking-[0.14em] text-txt-lo">Loading…</p>
       )}
 
-      {!error && initialStats && <LiveDashboard hackathonId={hackathonId} initialStats={initialStats} />}
+      {!error && initialStats && (
+        <MotionConfig reducedMotion="user">
+          <motion.div
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.4, ease: [0.2, 0.8, 0.2, 1] }}
+          >
+            <LiveDashboard hackathonId={hackathonId} initialStats={initialStats} />
+          </motion.div>
+        </MotionConfig>
+      )}
     </AdminShell>
   );
 }

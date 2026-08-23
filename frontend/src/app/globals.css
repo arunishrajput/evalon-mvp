@@ -39,6 +39,27 @@
   --ok: #34d399;
   --ok-wash: rgba(52, 211, 153, 0.1);
 
+  /* ── Violet + Cyan: decorative accent, hero/marketing surfaces only.
+     Never on score numbers, evidence text, or degradation states — the
+     confidence-legend colors above remain the only score-encoding palette
+     (design system §1, §4, §6, amended v3.1). ──────────────────────────── */
+  --violet-400: #a78bfa; /* lighter stop — used only inside --gradient-cta, for text-on-fill contrast headroom */
+  --violet: #8b5cf6;
+  --violet-dim: #7c3aed;
+  --violet-wash: rgba(139, 92, 246, 0.12);
+  --violet-glow: rgba(139, 92, 246, 0.28);
+
+  --cyan: #22d3ee;
+  --cyan-dim: #06b6d4;
+  --cyan-wash: rgba(34, 211, 238, 0.12);
+  --cyan-glow: rgba(34, 211, 238, 0.28);
+
+  /* ── Gradients: decoration only — hero backdrop, headline text-clip,
+     primary button fill, ambient card halos. Never a background behind a
+     score, evidence, or a Verdict/degradation component. ─────────────────── */
+  --gradient-aurora: linear-gradient(135deg, var(--signal) 0%, var(--violet) 50%, var(--cyan) 100%);
+  --gradient-cta: linear-gradient(135deg, var(--signal) 0%, var(--violet-400) 100%);
+
   /* ── Type ─────────────────────────────────────────────────── */
   /* Bound to next/font's generated variables (layout.tsx) rather than the literal
      family strings — next/font renames the family to avoid global collisions.
@@ -157,6 +178,28 @@ body {
 
 .evalon-stage-commit {
   animation: evalon-stage-commit 160ms var(--ease) both;
+}
+
+/* AuroraBackdrop: slow ambient drift on decorative gradient blobs — marketing
+   surfaces only (home, auth). Component sets a distinct animation-delay per
+   blob inline so they don't breathe in lockstep. Plain ease-in-out, not
+   --ease (that token is tuned for one-shot UI transitions, not an infinite
+   loop) — avoids a snap at the alternate-direction boundary. */
+@keyframes evalon-aurora-drift {
+  0% {
+    transform: translate(0, 0) scale(1);
+  }
+  50% {
+    transform: translate(3%, -4%) scale(1.06);
+  }
+  100% {
+    transform: translate(-3%, 3%) scale(1);
+  }
+}
+
+.evalon-aurora-blob {
+  animation: evalon-aurora-drift 26s ease-in-out infinite alternate;
+  will-change: transform;
 }
 
 /* Print/PDF export (cut ladder item 3, built back in): triggered by adding

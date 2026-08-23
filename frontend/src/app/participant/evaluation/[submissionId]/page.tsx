@@ -3,7 +3,9 @@
 import * as React from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
+import { motion, MotionConfig } from "framer-motion";
 import { AppShell } from "@/components/layout/AppShell";
+import { AuroraBackdrop } from "@/components/layout/AuroraBackdrop";
 import { Button } from "@/components/ui/button";
 import { ProgressStream } from "@/components/evaluation/ProgressStream";
 import { Verdict } from "@/components/evaluation/Verdict";
@@ -126,60 +128,70 @@ export default function EvaluationPage() {
 
   return (
     <AppShell>
-      <main className="screen-report mx-auto max-w-[1280px] px-s5 py-s8">
-        {evaluation?.status === "degraded" && (
-          <div className="mb-s6">
-            <DegradedBanner
-              message={
-                report?.degraded_explanation ??
-                "Part of this evaluation was scored from static analysis alone because an AI agent was unavailable."
-              }
-            />
-          </div>
-        )}
-
-        <header className="mb-s6 flex flex-wrap items-start justify-between gap-s4">
-          <div>
-            <h1 className="font-data text-[28px] font-medium leading-[1.2] tracking-[-0.02em] text-txt-hi">
-              Evaluation
-            </h1>
-            <p className="mt-s1 font-data text-[13px] text-txt-lo">
-              {submission?.repo_name ?? submission?.repo_url ?? "…"}
-              {submission && ` · submitted ${formatSubmittedAt(submission.submitted_at)}`}
-            </p>
-          </div>
-          {submission?.status === "completed" && (
-            <div className="no-print flex items-center gap-s3">
-              <Button variant="outline" size="sm" onClick={exportToPdf}>
-                Export PDF
-              </Button>
-              {user?.id === submission.user_id && (
-                <Button variant="outline" size="sm" asChild>
-                  <Link href={`/participant/mentor/${submissionId}`}>Talk to your mentor</Link>
-                </Button>
-              )}
+      <MotionConfig reducedMotion="user">
+        <main className="screen-report mx-auto max-w-[1280px] px-s5 py-s8">
+          {evaluation?.status === "degraded" && (
+            <div className="mb-s6">
+              <DegradedBanner
+                message={
+                  report?.degraded_explanation ??
+                  "Part of this evaluation was scored from static analysis alone because an AI agent was unavailable."
+                }
+              />
             </div>
           )}
-        </header>
 
-        {report && (
-          <section className="mb-s6">
-            <Verdict
-              label="Overall score"
-              score={report.scores.overall}
-              evidence={pairEvidence(report.strengths)}
-              derivation={report.degraded ? "fallback" : "ai"}
-              size="hero"
-            />
-          </section>
-        )}
+          <div className="relative overflow-hidden">
+            <AuroraBackdrop variant="subtle" />
+            <div className="relative z-10">
+              <header className="mb-s6 flex flex-wrap items-start justify-between gap-s4">
+                <div>
+                  <h1 className="font-data text-[28px] font-medium leading-[1.2] tracking-[-0.02em] text-txt-hi">
+                    Evaluation
+                  </h1>
+                  <p className="mt-s1 font-data text-[13px] text-txt-lo">
+                    {submission?.repo_name ?? submission?.repo_url ?? "…"}
+                    {submission && ` · submitted ${formatSubmittedAt(submission.submitted_at)}`}
+                  </p>
+                </div>
+                {submission?.status === "completed" && (
+                  <div className="no-print flex items-center gap-s3">
+                    <Button variant="outline" size="sm" onClick={exportToPdf}>
+                      Export PDF
+                    </Button>
+                    {user?.id === submission.user_id && (
+                      <Button variant="outline" size="sm" asChild>
+                        <Link href={`/participant/mentor/${submissionId}`}>Talk to your mentor</Link>
+                      </Button>
+                    )}
+                  </div>
+                )}
+              </header>
 
-        {report && radarData.length > 0 && (
-          <section className="mb-s6 grid gap-s5 lg:grid-cols-2">
-            <ScoreRadarChart data={radarData} />
-            <CompareCard comparative={report.comparative} />
-          </section>
-        )}
+              {report && (
+                <section className="relative mb-s6">
+                  <div
+                    aria-hidden="true"
+                    className="absolute -inset-6 -z-10 rounded-modal bg-[var(--signal-glow)] opacity-30 blur-[60px]"
+                  />
+                  <Verdict
+                    label="Overall score"
+                    score={report.scores.overall}
+                    evidence={pairEvidence(report.strengths)}
+                    derivation={report.degraded ? "fallback" : "ai"}
+                    size="hero"
+                  />
+                </section>
+              )}
+            </div>
+          </div>
+
+          {report && radarData.length > 0 && (
+            <section className="mb-s6 grid gap-s5 lg:grid-cols-2">
+              <ScoreRadarChart data={radarData} />
+              <CompareCard comparative={report.comparative} />
+            </section>
+          )}
 
         <section className="no-print mb-s6">
           <ProgressStream submissionId={submissionId} onTerminal={fetchEvaluation} />
@@ -214,7 +226,7 @@ export default function EvaluationPage() {
                     {report.tech_stack.map((tech) => (
                       <li
                         key={tech}
-                        className="rounded-chip border border-rule-strong px-s2 py-s1 font-data text-[11px] uppercase leading-none tracking-[0.1em] text-txt-mid"
+                        className="rounded-chip border border-rule-strong px-s2 py-s1 font-data text-[11px] uppercase leading-none tracking-[0.1em] text-txt-mid transition-colors duration-fast ease-evalon hover:border-signal hover:text-txt-hi"
                       >
                         {tech}
                       </li>
@@ -276,7 +288,13 @@ export default function EvaluationPage() {
                 ) : (
                   <ul className="flex flex-col gap-s4">
                     {report.recommendations.map((rec, index) => (
-                      <li key={index} className="rounded-card border border-rule bg-ink-50 p-s4">
+                      <motion.li
+                        key={index}
+                        initial={{ opacity: 0, y: 8 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ duration: 0.25, delay: index * 0.05, ease: [0.2, 0.8, 0.2, 1] }}
+                        className="rounded-card border border-rule bg-ink-50 p-s4 transition-colors duration-fast ease-evalon hover:border-rule-strong"
+                      >
                         <span
                           className={`font-data text-[11px] font-medium uppercase leading-none tracking-[0.14em] ${PRIORITY_CLASS[rec.priority]}`}
                         >
@@ -284,19 +302,20 @@ export default function EvaluationPage() {
                         </span>
                         <p className="mt-s2 font-prose text-[15px] leading-[1.6] text-txt-hi">{rec.recommendation}</p>
                         <p className="mt-s1 font-data text-[13px] text-txt-lo">{rec.rationale}</p>
-                      </li>
+                      </motion.li>
                     ))}
                   </ul>
                 )}
               </TabsContent>
             </Tabs>
 
-            <div className="mt-s6">
-              <ConfidenceLegend />
-            </div>
-          </>
-        )}
-      </main>
+              <div className="mt-s6">
+                <ConfidenceLegend />
+              </div>
+            </>
+          )}
+        </main>
+      </MotionConfig>
 
       {submission && evaluation && (
         <PrintReport

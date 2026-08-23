@@ -1,3 +1,6 @@
+"use client";
+
+import { motion } from "framer-motion";
 import { cn } from "@/lib/utils";
 
 export type EmptyStateTone = "graphite" | "warn" | "fail";
@@ -24,11 +27,16 @@ const TONE_TITLE: Record<EmptyStateTone, string> = {
 
 /**
  * Never a bare "No data." Every empty/failure state names what happened and
- * offers the next action — design system §5, §6.
+ * offers the next action — design system §5, §6. Tone colors are the same
+ * confidence-legend palette used everywhere else — untouched; only the
+ * mount transition is new.
  */
 export function EmptyState({ title, message, tone = "graphite", action, className }: EmptyStateProps) {
   return (
-    <div
+    <motion.div
+      initial={{ opacity: 0, y: 8 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.3, ease: [0.2, 0.8, 0.2, 1] }}
       className={cn(
         "flex flex-col items-center gap-s2 rounded-card border bg-ink-50 px-s6 py-s8 text-center",
         TONE_BORDER[tone],
@@ -41,14 +49,18 @@ export function EmptyState({ title, message, tone = "graphite", action, classNam
       <p className="max-w-[42ch] font-prose text-[15px] leading-[1.6] text-txt-mid">{message}</p>
       {action &&
         (action.href ? (
-          <a href={action.href} className="font-prose text-[13px] text-signal hover:underline">
+          <a href={action.href} className="font-prose text-[13px] text-signal transition-colors hover:underline">
             {action.label}
           </a>
         ) : (
-          <button type="button" onClick={action.onClick} className="font-prose text-[13px] text-signal hover:underline">
+          <button
+            type="button"
+            onClick={action.onClick}
+            className="font-prose text-[13px] text-signal transition-colors hover:underline"
+          >
             {action.label}
           </button>
         ))}
-    </div>
+    </motion.div>
   );
 }

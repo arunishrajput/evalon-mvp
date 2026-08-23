@@ -1,4 +1,7 @@
+"use client";
+
 import Link from "next/link";
+import { motion } from "framer-motion";
 import { cn } from "@/lib/utils";
 import { Verdict } from "@/components/evaluation/Verdict";
 
@@ -49,12 +52,17 @@ export function LeaderboardRow({
   selection,
 }: LeaderboardRowProps) {
   const title = repoName ?? "Untitled repository";
+  const isPodium = rank <= 3;
 
   return (
-    <div
+    <motion.div
+      initial={{ opacity: 0, y: 8 }}
+      animate={{ opacity: 1, y: 0 }}
+      whileHover={{ y: -1 }}
+      transition={{ duration: 0.25, ease: [0.2, 0.8, 0.2, 1] }}
       className={cn(
-        "flex items-center gap-s4 border-b border-rule py-s3 pl-s3 pr-s4",
-        isCurrentUser && "border-l-2 border-l-signal bg-signal-wash",
+        "flex items-center gap-s4 border-b border-rule py-s3 pl-s3 pr-s4 transition-colors duration-fast ease-evalon hover:bg-ink-50",
+        isCurrentUser && "border-l-2 border-l-signal bg-signal-wash hover:bg-signal-wash",
         className,
       )}
     >
@@ -68,7 +76,14 @@ export function LeaderboardRow({
           className="h-4 w-4 shrink-0 accent-signal"
         />
       )}
-      <span className="w-[48px] shrink-0 font-data text-[20px] font-medium leading-none tracking-[-0.01em] text-txt-hi">
+      {/* Rank is ordinal position, not a confidence-legend color — the top-3
+          gradient is purely decorative celebration, never applied to a score. */}
+      <span
+        className={cn(
+          "w-[48px] shrink-0 font-data text-[20px] font-medium leading-none tracking-[-0.01em]",
+          isPodium ? "bg-aurora bg-clip-text text-transparent" : "text-txt-hi",
+        )}
+      >
         {rank}
       </span>
       <div className="min-w-0 flex-1">
@@ -98,6 +113,6 @@ export function LeaderboardRow({
           </span>
         )}
       </div>
-    </div>
+    </motion.div>
   );
 }

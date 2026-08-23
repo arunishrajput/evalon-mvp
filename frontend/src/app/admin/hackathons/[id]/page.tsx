@@ -3,6 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
+import { motion, MotionConfig } from "framer-motion";
 import { AdminShell } from "@/components/layout/AdminShell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -191,6 +192,7 @@ export default function AdminHackathonDetailPage() {
 
   return (
     <AdminShell hackathonContext={hackathon?.title}>
+      <MotionConfig reducedMotion="user">
       <HackathonAdminNav hackathonId={hackathonId} />
 
       {error && <EmptyState title="Couldn't load this hackathon" message={error} tone="fail" />}
@@ -227,7 +229,12 @@ export default function AdminHackathonDetailPage() {
               </div>
             </form>
           ) : (
-            <header className="flex flex-wrap items-start justify-between gap-s4">
+            <motion.header
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.4, ease: [0.2, 0.8, 0.2, 1] }}
+              className="flex flex-wrap items-start justify-between gap-s4"
+            >
               <div className="min-w-0">
                 <h1 className="font-data text-[28px] font-medium leading-[1.2] tracking-[-0.02em] text-txt-hi">
                   {hackathon.title}
@@ -305,7 +312,7 @@ export default function AdminHackathonDetailPage() {
                   </Button>
                 )}
               </div>
-            </header>
+            </motion.header>
           )}
 
           {actionError && (
@@ -316,6 +323,7 @@ export default function AdminHackathonDetailPage() {
 
           <section className="mt-s6">
             <span className="font-data text-[11px] font-medium uppercase leading-none tracking-[0.14em] text-txt-lo">
+              <span aria-hidden="true" className="mr-s2 inline-block h-[6px] w-[6px] rounded-full bg-aurora align-middle" />
               Judging criteria
             </span>
             {hackathon.status !== "draft" && (
@@ -335,6 +343,7 @@ export default function AdminHackathonDetailPage() {
           <section className="mt-s6">
             <div className="flex flex-wrap items-center justify-between gap-s3">
               <span className="font-data text-[11px] font-medium uppercase leading-none tracking-[0.14em] text-txt-lo">
+                <span aria-hidden="true" className="mr-s2 inline-block h-[6px] w-[6px] rounded-full bg-aurora align-middle" />
                 Submissions
               </span>
               {submissions !== null && submissions.length > 0 && (
@@ -397,7 +406,10 @@ export default function AdminHackathonDetailPage() {
                       const user = participantByUserId.get(submission.user_id);
                       const ranking = rankingBySubmission.get(submission.id);
                       return (
-                        <tr key={submission.id} className="border-b border-rule last:border-b-0">
+                        <tr
+                          key={submission.id}
+                          className="border-b border-rule transition-colors duration-fast ease-evalon last:border-b-0 hover:bg-ink-100"
+                        >
                           <td className="max-w-[280px] truncate px-s3 py-s3 font-prose text-[13px] text-txt-hi">
                             {submission.repo_name ?? submission.repo_url}
                           </td>
@@ -449,6 +461,7 @@ export default function AdminHackathonDetailPage() {
           </section>
         </>
       )}
+      </MotionConfig>
     </AdminShell>
   );
 }

@@ -3,7 +3,9 @@
 import * as React from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
+import { AnimatePresence, motion, MotionConfig } from "framer-motion";
 import { AppShell } from "@/components/layout/AppShell";
+import { AuroraBackdrop } from "@/components/layout/AuroraBackdrop";
 import { EmptyState } from "@/components/degradation/EmptyState";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -146,84 +148,94 @@ export default function SubmitRepositoryPage() {
 
   return (
     <AppShell hackathonContext={hackathon?.title}>
-      <main className="mx-auto max-w-[480px] px-s5 py-s8">
-        <h1 className="font-prose text-[24px] font-semibold leading-[1.3] text-txt-hi">Submit repository</h1>
+      <MotionConfig reducedMotion="user">
+        <main className="relative overflow-hidden">
+          <AuroraBackdrop variant="ambient" />
+          <div className="relative z-10 mx-auto max-w-[480px] px-s5 py-s8">
+            <h1 className="font-prose text-[24px] font-semibold leading-[1.3] text-txt-hi">Submit repository</h1>
 
-        {loadError && (
-          <div className="mt-s5">
-            <EmptyState title="Couldn't load this hackathon" message={loadError} tone="fail" />
-          </div>
-        )}
-
-        {!loadError && hackathon && hackathon.status !== "active" && (
-          <div className="mt-s5">
-            <EmptyState
-              title="Not accepting submissions"
-              message="This hackathon isn't accepting submissions right now. Check back once the organizer opens it."
-            />
-          </div>
-        )}
-
-        {!loadError && hackathon && hackathon.status === "active" && alreadyHasLiveSubmission && (
-          <div className="mt-s5">
-            <EmptyState
-              title="You've already submitted"
-              message="You can only submit once per hackathon while your submission is in progress or evaluated."
-            />
-            <Link
-              href={`/participant/evaluation/${me?.submission_id}`}
-              className="mt-s4 inline-block rounded-card bg-signal px-s4 py-s2 font-prose text-[13px] font-medium text-txt-inv hover:bg-signal-dim"
-            >
-              View your submission
-            </Link>
-          </div>
-        )}
-
-        {!loadError && hackathon && hackathon.status === "active" && !alreadyHasLiveSubmission && (
-          <form onSubmit={handleSubmit} className="mt-s6 flex flex-col gap-s4">
-            <div className="flex flex-col gap-s2">
-              <Label htmlFor="repo-url">GitHub repository URL</Label>
-              <Input
-                id="repo-url"
-                type="text"
-                required
-                placeholder="https://github.com/owner/repo"
-                value={repoUrl}
-                onChange={(event) => setRepoUrl(event.target.value)}
-              />
-              {repoUrl.trim().length > 0 && !urlIsWellFormed && (
-                <p className="font-prose text-[13px] text-warn">
-                  That doesn't look like a valid GitHub repository URL yet.
-                </p>
-              )}
-            </div>
-
-            {previewLoading && (
-              <p className="font-data text-[11px] font-medium uppercase tracking-[0.14em] text-txt-lo">
-                Looking up repository…
-              </p>
-            )}
-            {previewError && <p className="font-prose text-[13px] text-warn">{previewError}</p>}
-            {preview && (
-              <div className="rounded-card border border-rule bg-ink-50 px-s4 py-s3">
-                <p className="font-prose text-[15px] font-medium text-txt-hi">{preview.fullName}</p>
-                {preview.description && (
-                  <p className="mt-s1 font-prose text-[13px] leading-[1.5] text-txt-mid">{preview.description}</p>
-                )}
-                <p className="mt-s2 font-data text-[11px] font-medium uppercase tracking-[0.14em] text-txt-lo">
-                  {[preview.language, preview.sizeLabel].filter(Boolean).join(" · ")}
-                </p>
+            {loadError && (
+              <div className="mt-s5">
+                <EmptyState title="Couldn't load this hackathon" message={loadError} tone="fail" />
               </div>
             )}
 
-            {submitError && <p className="font-prose text-[13px] text-fail">{submitError}</p>}
+            {!loadError && hackathon && hackathon.status !== "active" && (
+              <div className="mt-s5">
+                <EmptyState
+                  title="Not accepting submissions"
+                  message="This hackathon isn't accepting submissions right now. Check back once the organizer opens it."
+                />
+              </div>
+            )}
 
-            <Button type="submit" disabled={!urlIsWellFormed || submitting}>
-              {submitting ? "Submitting…" : "Submit repository"}
-            </Button>
-          </form>
-        )}
-      </main>
+            {!loadError && hackathon && hackathon.status === "active" && alreadyHasLiveSubmission && (
+              <div className="mt-s5">
+                <EmptyState
+                  title="You've already submitted"
+                  message="You can only submit once per hackathon while your submission is in progress or evaluated."
+                />
+                <Button className="mt-s4" asChild>
+                  <Link href={`/participant/evaluation/${me?.submission_id}`}>View your submission</Link>
+                </Button>
+              </div>
+            )}
+
+            {!loadError && hackathon && hackathon.status === "active" && !alreadyHasLiveSubmission && (
+              <form onSubmit={handleSubmit} className="mt-s6 flex flex-col gap-s4">
+                <div className="flex flex-col gap-s2">
+                  <Label htmlFor="repo-url">GitHub repository URL</Label>
+                  <Input
+                    id="repo-url"
+                    type="text"
+                    required
+                    placeholder="https://github.com/owner/repo"
+                    value={repoUrl}
+                    onChange={(event) => setRepoUrl(event.target.value)}
+                  />
+                  {repoUrl.trim().length > 0 && !urlIsWellFormed && (
+                    <p className="font-prose text-[13px] text-warn">
+                      That doesn't look like a valid GitHub repository URL yet.
+                    </p>
+                  )}
+                </div>
+
+                {previewLoading && (
+                  <p className="font-data text-[11px] font-medium uppercase tracking-[0.14em] text-txt-lo">
+                    Looking up repository…
+                  </p>
+                )}
+                {previewError && <p className="font-prose text-[13px] text-warn">{previewError}</p>}
+                <AnimatePresence>
+                  {preview && (
+                    <motion.div
+                      initial={{ opacity: 0, y: -6, height: 0 }}
+                      animate={{ opacity: 1, y: 0, height: "auto" }}
+                      exit={{ opacity: 0, height: 0 }}
+                      transition={{ duration: 0.25, ease: [0.2, 0.8, 0.2, 1] }}
+                      className="overflow-hidden rounded-card border border-rule bg-ink-50 px-s4 py-s3"
+                    >
+                      <p className="font-prose text-[15px] font-medium text-txt-hi">{preview.fullName}</p>
+                      {preview.description && (
+                        <p className="mt-s1 font-prose text-[13px] leading-[1.5] text-txt-mid">{preview.description}</p>
+                      )}
+                      <p className="mt-s2 font-data text-[11px] font-medium uppercase tracking-[0.14em] text-txt-lo">
+                        {[preview.language, preview.sizeLabel].filter(Boolean).join(" · ")}
+                      </p>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+
+                {submitError && <p className="font-prose text-[13px] text-fail">{submitError}</p>}
+
+                <Button type="submit" disabled={!urlIsWellFormed || submitting}>
+                  {submitting ? "Submitting…" : "Submit repository"}
+                </Button>
+              </form>
+            )}
+          </div>
+        </main>
+      </MotionConfig>
     </AppShell>
   );
 }

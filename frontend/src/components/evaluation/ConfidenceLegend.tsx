@@ -1,3 +1,7 @@
+"use client";
+
+import { motion } from "framer-motion";
+
 const LEGEND: { swatch: string; name: string; means: string }[] = [
   { swatch: "bg-signal", name: "Signal blue", means: "AI-derived, evidence-backed" },
   { swatch: "bg-warn", name: "Amber", means: "Deterministic fallback, degraded, or waiting" },
@@ -8,11 +12,20 @@ const LEGEND: { swatch: string; name: string; means: string }[] = [
 
 /**
  * Converts the color choice into an explainability feature — rendered once
- * on the evaluation page, per design system §1/§5.
+ * on the evaluation page, per design system §1/§5. The five swatches are the
+ * confidence-legend palette itself — untouched; the gradient top accent
+ * decorates the card chrome only, never the swatches.
  */
 export function ConfidenceLegend() {
   return (
-    <div className="rounded-card border border-rule bg-ink-50 px-s4 py-s3">
+    <motion.div
+      initial={{ opacity: 0, y: 8 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true, amount: 0.4 }}
+      transition={{ duration: 0.35, ease: [0.2, 0.8, 0.2, 1] }}
+      className="relative overflow-hidden rounded-card border border-rule bg-ink-50 px-s4 py-s3"
+    >
+      <div aria-hidden="true" className="absolute inset-x-0 top-0 h-[2px] bg-aurora opacity-60" />
       <span className="font-data text-[11px] font-medium uppercase leading-none tracking-[0.14em] text-txt-lo">
         What the colors mean
       </span>
@@ -26,6 +39,6 @@ export function ConfidenceLegend() {
           </li>
         ))}
       </ul>
-    </div>
+    </motion.div>
   );
 }

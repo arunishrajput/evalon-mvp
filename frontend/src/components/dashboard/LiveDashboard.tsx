@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { motion, MotionConfig, type Variants } from "framer-motion";
 import { StatCard } from "./StatCard";
 import { ScoreHistogram } from "./ScoreHistogram";
 import { TechStackBars } from "./TechStackBars";
@@ -35,6 +36,16 @@ type DeltaFields = Pick<
   Dashboard,
   "total_submissions" | "evaluations_completed" | "evaluations_in_progress" | "evaluations_queued" | "evaluations_failed"
 >;
+
+const statRow: Variants = {
+  hidden: {},
+  show: { transition: { staggerChildren: 0.06 } },
+};
+
+const statItem: Variants = {
+  hidden: { opacity: 0, y: 8 },
+  show: { opacity: 1, y: 0, transition: { duration: 0.35, ease: [0.2, 0.8, 0.2, 1] } },
+};
 
 const ZERO_DELTAS: DeltaFields = {
   total_submissions: 0,
@@ -88,20 +99,37 @@ export function LiveDashboard({ hackathonId, initialStats }: LiveDashboardProps)
   }, [stats]);
 
   return (
+    <MotionConfig reducedMotion="user">
     <div className="flex flex-col gap-s6">
       {connection === "reconnecting" && <ReconnectingStrip className="rounded-card border border-warn-dim" />}
 
-      <div className="grid grid-cols-2 gap-s4 sm:grid-cols-3 lg:grid-cols-5">
-        <StatCard label="Submitted" value={stats.total_submissions} delta={deltas.total_submissions} />
-        <StatCard label="Completed" value={stats.evaluations_completed} delta={deltas.evaluations_completed} />
-        <StatCard label="In progress" value={stats.evaluations_in_progress} delta={deltas.evaluations_in_progress} />
-        <StatCard label="Queued" value={stats.evaluations_queued} delta={deltas.evaluations_queued} />
-        <StatCard label="Failed" value={stats.evaluations_failed} delta={deltas.evaluations_failed} />
-      </div>
+      <motion.div
+        variants={statRow}
+        initial="hidden"
+        animate="show"
+        className="grid grid-cols-2 gap-s4 sm:grid-cols-3 lg:grid-cols-5"
+      >
+        <motion.div variants={statItem}>
+          <StatCard label="Submitted" value={stats.total_submissions} delta={deltas.total_submissions} />
+        </motion.div>
+        <motion.div variants={statItem}>
+          <StatCard label="Completed" value={stats.evaluations_completed} delta={deltas.evaluations_completed} />
+        </motion.div>
+        <motion.div variants={statItem}>
+          <StatCard label="In progress" value={stats.evaluations_in_progress} delta={deltas.evaluations_in_progress} />
+        </motion.div>
+        <motion.div variants={statItem}>
+          <StatCard label="Queued" value={stats.evaluations_queued} delta={deltas.evaluations_queued} />
+        </motion.div>
+        <motion.div variants={statItem}>
+          <StatCard label="Failed" value={stats.evaluations_failed} delta={deltas.evaluations_failed} />
+        </motion.div>
+      </motion.div>
 
       <div className="grid gap-s5 lg:grid-cols-2">
-        <div className="rounded-card border border-rule bg-ink-50 p-s4">
+        <div className="rounded-card border border-rule bg-ink-50 p-s4 transition-colors duration-fast ease-evalon hover:border-rule-strong">
           <span className="font-data text-[11px] font-medium uppercase leading-none tracking-[0.14em] text-txt-lo">
+            <span aria-hidden="true" className="mr-s2 inline-block h-[6px] w-[6px] rounded-full bg-aurora align-middle" />
             Score distribution
           </span>
           <div className="mt-s3">
@@ -109,8 +137,9 @@ export function LiveDashboard({ hackathonId, initialStats }: LiveDashboardProps)
           </div>
         </div>
 
-        <div className="rounded-card border border-rule bg-ink-50 p-s4">
+        <div className="rounded-card border border-rule bg-ink-50 p-s4 transition-colors duration-fast ease-evalon hover:border-rule-strong">
           <span className="font-data text-[11px] font-medium uppercase leading-none tracking-[0.14em] text-txt-lo">
+            <span aria-hidden="true" className="mr-s2 inline-block h-[6px] w-[6px] rounded-full bg-aurora align-middle" />
             Tech stack frequency
           </span>
           <div className="mt-s3">
@@ -120,8 +149,9 @@ export function LiveDashboard({ hackathonId, initialStats }: LiveDashboardProps)
       </div>
 
       <div className="grid gap-s5 lg:grid-cols-2">
-        <div className="rounded-card border border-rule bg-ink-50 p-s4">
+        <div className="rounded-card border border-rule bg-ink-50 p-s4 transition-colors duration-fast ease-evalon hover:border-rule-strong">
           <span className="font-data text-[11px] font-medium uppercase leading-none tracking-[0.14em] text-txt-lo">
+            <span aria-hidden="true" className="mr-s2 inline-block h-[6px] w-[6px] rounded-full bg-aurora align-middle" />
             Top 5
           </span>
           <div className="mt-s3">
@@ -145,5 +175,6 @@ export function LiveDashboard({ hackathonId, initialStats }: LiveDashboardProps)
         )}
       </div>
     </div>
+    </MotionConfig>
   );
 }

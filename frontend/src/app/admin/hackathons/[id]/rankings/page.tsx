@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { useParams, useRouter } from "next/navigation";
+import { motion, MotionConfig } from "framer-motion";
 import { AdminShell } from "@/components/layout/AdminShell";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/degradation/EmptyState";
@@ -163,9 +164,15 @@ export default function AdminHackathonRankingsPage() {
       )}
 
       {!error && rankings !== null && rankings.length > 0 && (
+        <MotionConfig reducedMotion="user">
         <>
           {canReview && (
-            <div className="mb-s4 rounded-card border border-rule-strong bg-ink-50 px-s3 py-s3">
+            <motion.div
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.35, ease: [0.2, 0.8, 0.2, 1] }}
+              className="mb-s4 rounded-card border border-rule-strong bg-ink-50 px-s3 py-s3"
+            >
               <p className="font-data text-[11px] font-medium uppercase tracking-[0.14em] text-warn">
                 Reviewing before publish
               </p>
@@ -173,7 +180,7 @@ export default function AdminHackathonRankingsPage() {
                 This order isn&apos;t visible to participants yet. Use the arrows to override the computed rank,
                 then finalize to publish it — participants see the leaderboard the instant you do.
               </p>
-            </div>
+            </motion.div>
           )}
 
           {actionError && <p className="mb-s3 font-prose text-[13px] text-fail">{actionError}</p>}
@@ -240,7 +247,10 @@ export default function AdminHackathonRankingsPage() {
                   const report = reports.get(r.submission_id);
                   const byCriterion = new Map((report?.scores.by_criterion ?? []).map((c) => [c.criterion, c]));
                   return (
-                    <tr key={r.id} className="border-b border-rule last:border-b-0">
+                    <tr
+                      key={r.id}
+                      className="border-b border-rule transition-colors duration-fast ease-evalon last:border-b-0 hover:bg-ink-100"
+                    >
                       <td className="px-s3 py-s3">
                         <input
                           type="checkbox"
@@ -335,6 +345,7 @@ export default function AdminHackathonRankingsPage() {
             </table>
           </div>
         </>
+        </MotionConfig>
       )}
     </AdminShell>
   );

@@ -4,11 +4,17 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/utils";
 
 const buttonVariants = cva(
-  "inline-flex items-center justify-center gap-s2 whitespace-nowrap rounded-card font-prose text-[15px] font-medium transition-colors duration-fast ease-evalon disabled:pointer-events-none disabled:opacity-50",
+  "inline-flex items-center justify-center gap-s2 whitespace-nowrap rounded-card font-prose text-[15px] font-medium transition-[color,background-color,border-color,box-shadow,filter,transform] duration-fast ease-evalon active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50",
   {
     variants: {
       variant: {
-        default: "bg-signal text-txt-inv hover:bg-signal-dim",
+        // Gradient fill (not a flat color) — hover/press use filter+shadow, never a
+        // second gradient class, since background-image doesn't cross-fade on
+        // transition and would visibly snap. text-txt-inv is required, not
+        // stylistic: white text against this gradient measures ~3.7:1 (fails
+        // WCAG); txt-inv measures ~5.2–7.0:1 across both gradient stops.
+        default:
+          "bg-cta text-txt-inv hover:brightness-110 hover:shadow-[0_0_32px_-6px_var(--violet-glow)] active:brightness-95",
         outline: "border border-rule-strong bg-transparent text-txt-hi hover:bg-ink-100",
         ghost: "bg-transparent text-txt-hi hover:bg-ink-100",
       },

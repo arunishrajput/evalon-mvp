@@ -1,3 +1,6 @@
+"use client";
+
+import { motion } from "framer-motion";
 import { Verdict } from "./Verdict";
 import { AgentAbstainedBadge } from "@/components/degradation/AgentAbstainedBadge";
 import type { ReportAgentResult } from "@/lib/types";
@@ -37,7 +40,12 @@ export function StrengthWeaknessColumn({ title, items }: { title: string; items:
  */
 export function AgentResultCard({ agentLabel, score, evidence, derivation, result }: AgentResultCardProps) {
   return (
-    <div className="rounded-card border border-rule bg-ink-50 p-s5">
+    <motion.div
+      initial={{ opacity: 0, y: 10 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.3, ease: [0.2, 0.8, 0.2, 1] }}
+      className="rounded-card border border-rule bg-ink-50 p-s5 transition-colors duration-fast ease-evalon hover:border-rule-strong"
+    >
       <div className="flex flex-wrap items-center justify-between gap-s3">
         <h2 className="font-prose text-[18px] font-semibold leading-[1.4] text-txt-hi">{agentLabel}</h2>
         <div className="flex items-center gap-s3">
@@ -87,6 +95,6 @@ export function AgentResultCard({ agentLabel, score, evidence, derivation, resul
           <p className="mt-s3 max-w-[68ch] font-prose text-[15px] leading-[1.6] text-txt-mid">{result.reasoning}</p>
         </details>
       )}
-    </div>
+    </motion.div>
   );
 }

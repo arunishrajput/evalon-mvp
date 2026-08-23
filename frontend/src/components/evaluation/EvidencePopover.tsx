@@ -44,7 +44,7 @@ export function EvidencePopover({ label, score, evidence, derivation, onExpand, 
           type="button"
           onMouseEnter={openWithDelay}
           onMouseLeave={closeNow}
-          className="block w-full cursor-pointer border-0 bg-transparent p-0 text-left"
+          className="block w-full origin-center cursor-pointer border-0 bg-transparent p-0 text-left transition-transform duration-fast ease-evalon hover:scale-[1.015]"
         >
           {children}
         </button>
@@ -76,9 +76,12 @@ export function EvidencePopover({ label, score, evidence, derivation, onExpand, 
             <button
               type="button"
               onClick={onExpand}
-              className="font-prose text-[13px] leading-[1.55] text-signal hover:underline"
+              className="group font-prose text-[13px] leading-[1.55] text-signal hover:underline"
             >
-              View full analysis →
+              View full analysis{" "}
+              <span className="inline-block transition-transform duration-fast ease-evalon group-hover:translate-x-0.5">
+                →
+              </span>
             </button>
           </>
         )}

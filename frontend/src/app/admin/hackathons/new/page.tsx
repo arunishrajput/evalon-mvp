@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { useRouter } from "next/navigation";
+import { motion, MotionConfig } from "framer-motion";
 import { AdminShell } from "@/components/layout/AdminShell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -48,6 +49,12 @@ export default function NewHackathonPage() {
 
   return (
     <AdminShell>
+      <MotionConfig reducedMotion="user">
+      <motion.div
+        initial={{ opacity: 0, y: 12 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.4, ease: [0.2, 0.8, 0.2, 1] }}
+      >
       <h1 className="font-data text-[28px] font-medium leading-[1.2] tracking-[-0.02em] text-txt-hi">
         Create hackathon
       </h1>
@@ -112,6 +119,8 @@ export default function NewHackathonPage() {
           {submitting ? "Creating…" : "Create hackathon"}
         </Button>
       </form>
+      </motion.div>
+      </MotionConfig>
     </AdminShell>
   );
 }

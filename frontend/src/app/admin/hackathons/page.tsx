@@ -3,7 +3,9 @@
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { motion, MotionConfig, type Variants } from "framer-motion";
 import { AdminShell } from "@/components/layout/AdminShell";
+import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/degradation/EmptyState";
 import { api, ApiError } from "@/lib/api";
 import { useAuthStore } from "@/store/auth";
@@ -24,12 +26,22 @@ const STATUS_TONE: Record<HackathonStatus, string> = {
   finalized: "text-ok",
 };
 
+const listContainer: Variants = {
+  hidden: {},
+  show: { transition: { staggerChildren: 0.06 } },
+};
+
+const listItem: Variants = {
+  hidden: { opacity: 0, y: 8 },
+  show: { opacity: 1, y: 0, transition: { duration: 0.35, ease: [0.2, 0.8, 0.2, 1] } },
+};
+
 function HackathonRow({ hackathon }: { hackathon: AdminHackathon }) {
   return (
-    <li>
+    <motion.li variants={listItem} whileHover={{ y: -2 }} transition={{ duration: 0.2, ease: [0.2, 0.8, 0.2, 1] }}>
       <Link
         href={`/admin/hackathons/${hackathon.id}`}
-        className="flex items-center justify-between gap-s4 rounded-card border border-rule bg-ink-50 px-s4 py-s4 transition-colors hover:bg-ink-100"
+        className="flex items-center justify-between gap-s4 rounded-card border border-rule bg-ink-50 px-s4 py-s4 transition-colors duration-fast ease-evalon hover:border-rule-strong hover:bg-ink-100"
       >
         <div className="min-w-0">
           <p className="truncate font-prose text-[18px] font-semibold text-txt-hi">{hackathon.title}</p>
@@ -44,7 +56,7 @@ function HackathonRow({ hackathon }: { hackathon: AdminHackathon }) {
           {STATUS_LABEL[hackathon.status]}
         </span>
       </Link>
-    </li>
+    </motion.li>
   );
 }
 
@@ -69,39 +81,38 @@ export default function AdminHackathonsPage() {
 
   return (
     <AdminShell>
-      <div className="flex items-center justify-between gap-s4">
-        <h1 className="font-data text-[28px] font-medium leading-[1.2] tracking-[-0.02em] text-txt-hi">Hackathons</h1>
-        <Link
-          href="/admin/hackathons/new"
-          className="shrink-0 rounded-card bg-signal px-s4 py-s2 font-prose text-[13px] font-medium text-txt-inv hover:bg-signal-dim"
-        >
-          Create hackathon
-        </Link>
-      </div>
-
-      {error && (
-        <div className="mt-s5">
-          <EmptyState title="Couldn't load hackathons" message={error} tone="fail" />
+      <MotionConfig reducedMotion="user">
+        <div className="flex items-center justify-between gap-s4">
+          <h1 className="font-data text-[28px] font-medium leading-[1.2] tracking-[-0.02em] text-txt-hi">Hackathons</h1>
+          <Button asChild>
+            <Link href="/admin/hackathons/new">Create hackathon</Link>
+          </Button>
         </div>
-      )}
 
-      {!error && hackathons === null && (
-        <p className="mt-s5 font-data text-[11px] font-medium uppercase tracking-[0.14em] text-txt-lo">Loading…</p>
-      )}
+        {error && (
+          <div className="mt-s5">
+            <EmptyState title="Couldn't load hackathons" message={error} tone="fail" />
+          </div>
+        )}
 
-      {!error && hackathons !== null && hackathons.length === 0 && (
-        <div className="mt-s5">
-          <EmptyState title="No hackathons yet" message="Hackathons created for this account will appear here." />
-        </div>
-      )}
+        {!error && hackathons === null && (
+          <p className="mt-s5 font-data text-[11px] font-medium uppercase tracking-[0.14em] text-txt-lo">Loading…</p>
+        )}
 
-      {!error && hackathons !== null && hackathons.length > 0 && (
-        <ul className="mt-s5 flex flex-col gap-s3">
-          {hackathons.map((hackathon) => (
-            <HackathonRow key={hackathon.id} hackathon={hackathon} />
-          ))}
-        </ul>
-      )}
+        {!error && hackathons !== null && hackathons.length === 0 && (
+          <div className="mt-s5">
+            <EmptyState title="No hackathons yet" message="Hackathons created for this account will appear here." />
+          </div>
+        )}
+
+        {!error && hackathons !== null && hackathons.length > 0 && (
+          <motion.ul variants={listContainer} initial="hidden" animate="show" className="mt-s5 flex flex-col gap-s3">
+            {hackathons.map((hackathon) => (
+              <HackathonRow key={hackathon.id} hackathon={hackathon} />
+            ))}
+          </motion.ul>
+        )}
+      </MotionConfig>
     </AdminShell>
   );
 }
