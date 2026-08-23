@@ -169,6 +169,18 @@ SELECT submission_id, chunk_type, count(*) FROM repo_embeddings
 WHERE submission_id = '<uuid>' GROUP BY submission_id, chunk_type;
 ```
 
+## SSE stream shows nothing / stops updating
+
+```bash
+curl -N "http://localhost:8000/api/v1/submissions/{id}/status?token=<jwt>"
+```
+
+- **Nothing at all, connection refused, or the frontend's `EventSource` never opens:** wrong origin — the frontend must hit the backend directly (`NEXT_PUBLIC_API_BASE_URL`, `frontend/src/lib/api.ts` / `hooks/useEvaluationStream.ts`), never through a Next.js dev-server rewrite, which buffers streaming responses (CLAUDE.md §9 trap 11).
+- **401-shaped JSON instead of a stream, or a bare unreadable 401:** the `?token=` query param is missing, expired, or malformed — `EventSource` can't set an `Authorization` header, so `decode_token_from_query` (`app/core/security.py`) reading `?token=` is the *only* auth path for these routes. A missing/invalid token still returns `HTTP 200` with an `event: error` body (never a bare 401 `EventSource` can't read) — see CLAUDE.md §9 trap 5.
+- **Stream connects but never emits anything for an old submission:** the Redis event list has a 2-hour TTL (`_BUFFER_TTL_SECONDS` in `app/core/events.py`) and caps at 200 buffered events (`_BUFFER_MAX_LEN`) — a submission finished more than 2 hours ago, or one with an unusually long event history, has nothing left to replay past that window. Expected for old data, not a bug.
+- **Reconnecting after a refresh replays duplicate events:** shouldn't happen — `EventBus.publish_event` assigns a monotonic `seq` per channel, and the replay-before-subscribe ordering in `app/core/events.py` is exactly what Phase 5's tests (`tests/test_core/test_events.py`) exist to guard. If you see duplicates, that's a real regression, not expected behavior.
+- **Stream drops and doesn't reconnect:** confirm you're testing the actual frontend hook (`useEvaluationStream`/`useDashboardStream`), not a bare `curl -N`, which doesn't reconnect on its own — the frontend's exponential backoff is client-side behavior, not a server guarantee. The `ReconnectingStrip` component (`components/degradation/ReconnectingStrip.tsx`) is what surfaces a live reconnect attempt in the UI.
+
 ## Common failure modes quick reference
 
 | Symptom | Real log line | Cause | Fix |
