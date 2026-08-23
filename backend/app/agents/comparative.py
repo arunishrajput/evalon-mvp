@@ -11,23 +11,39 @@ ones — only `evaluations.status` carries `degraded`; a `failed` submission,
 where every agent abstained, is excluded from peer comparison). The current
 submission's own score is combined with that pool in-memory, since this
 agent runs before `save_results_node` persists it.
+
+`evaluate()` is a point-in-time snapshot — it only sees the pool as it
+existed when its own submission's pipeline ran. `recompute_pool()` below
+refreshes that snapshot for every already-completed submission in a
+hackathon, so an early submission's comparison stays current as later teams
+join instead of staying frozen against whoever had completed so far.
 """
 
 from __future__ import annotations
 
 import uuid
 
+import structlog
 from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.agent_result import AgentResult as AgentResultRow
+from app.models.criterion import Criterion
 from app.models.enums import SubmissionStatus
 from app.models.evaluation import Evaluation
 from app.models.submission import Submission
 from app.scoring.normalizer import compute_percentile, compute_rank, percentile_label, pool_average, pool_median
 
-_MIN_POOL_FOR_COMPARISON = 3
+logger = structlog.get_logger("evalon")
+
+# A pool always contains at least the submission itself (see `evaluate()`), so this is
+# effectively "always sufficient" — comparison never gates on peer count anymore. Kept as a
+# named constant (rather than dropped) because `sufficient_data`/`data_note` stay part of the
+# `ComparativeResult` contract for the one case that still needs them: `comparative` failing
+# outright (`comparative_node`'s except branch), where the frontend falls back on `comparative
+# == null` instead.
+_MIN_POOL_FOR_COMPARISON = 1
 
 _TIER_THRESHOLDS: tuple[tuple[float, str], ...] = (
     (90.0, "top performer"),
@@ -207,3 +223,57 @@ class ComparativeAgent:
             sufficient_data=sufficient_data,
             data_note=f"Based on {total_in_pool} submission{'s' if total_in_pool != 1 else ''} evaluated so far",
         )
+
+
+async def _own_criterion_scores(session: AsyncSession, evaluation_id: uuid.UUID) -> dict[str, dict]:
+    """Rebuild the `criterion_scores` shape `evaluate()` expects, from persisted `agent_results` rows."""
+    rows = (
+        await session.execute(
+            select(AgentResultRow.criterion_id, AgentResultRow.score_raw, Criterion.name)
+            .join(Criterion, AgentResultRow.criterion_id == Criterion.id)
+            .where(AgentResultRow.evaluation_id == evaluation_id, AgentResultRow.score_raw.isnot(None))
+        )
+    ).all()
+    return {str(row.criterion_id): {"score": float(row.score_raw), "criterion_name": row.name} for row in rows}
+
+
+async def recompute_pool(session: AsyncSession, hackathon_id: uuid.UUID) -> int:
+    """Refresh `evaluations.report["comparative"]` for every completed submission in a hackathon.
+
+    Mirrors `app.jobs.tasks.recompute_rankings`, which solves the identical
+    staleness problem for the `rankings` table: any submission reaching a
+    terminal state changes the comparison pool for every *other* completed
+    submission, not just its own. Called from the same place, for the same
+    reason. Never crashes the pipeline (P3) — a single submission's
+    recompute failing is logged and skipped, not fatal to the rest.
+
+    Returns the number of submissions whose `comparative` block was updated.
+    """
+    rows = (
+        await session.execute(
+            select(Submission, Evaluation)
+            .join(Evaluation, Evaluation.submission_id == Submission.id)
+            .where(Submission.hackathon_id == hackathon_id, Submission.status == SubmissionStatus.COMPLETED)
+        )
+    ).all()
+
+    updated = 0
+    for submission, evaluation in rows:
+        if evaluation.report is None or evaluation.final_score is None:
+            continue
+        criterion_scores = await _own_criterion_scores(session, evaluation.id)
+        try:
+            result = await ComparativeAgent().evaluate(
+                session,
+                hackathon_id=hackathon_id,
+                submission_id=submission.id,
+                final_score=float(evaluation.final_score),
+                criterion_scores=criterion_scores,
+                tech_stack=submission.tech_stack or [],
+            )
+        except Exception as exc:  # noqa: BLE001 - agent resilience boundary (P3), mirrors comparative_node
+            logger.warning("comparative_recompute_failed", submission_id=str(submission.id), error=str(exc))
+            continue
+        evaluation.report = {**evaluation.report, "comparative": result.model_dump()}
+        updated += 1
+    return updated

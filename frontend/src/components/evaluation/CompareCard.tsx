@@ -5,20 +5,20 @@ export interface CompareCardProps {
   comparative: ComparativeResult | null;
 }
 
-const MIN_POOL_FOR_COMPARISON = 3;
-
 /**
  * "How You Compare" — rank, percentile, delta vs pool average, tech-stack
- * diff. Below three evaluated submissions, a neutral graphite card explains
- * why instead of showing zeros or an empty chart — design system §5/§6.
+ * diff. Every completed submission gets this, even a solo one (it's simply
+ * "#1 / 1" until peers join and `recompute_pool` refreshes it — see
+ * `app/agents/comparative.py`). A neutral graphite card only appears when
+ * `comparative` itself is null, e.g. the agent failed for this evaluation —
+ * design system §5/§6.
  */
 export function CompareCard({ comparative }: CompareCardProps) {
-  if (!comparative || !comparative.sufficient_data) {
-    const soFar = comparative?.total_submissions_in_pool ?? 0;
+  if (!comparative) {
     return (
       <EmptyState
-        title="Comparison pending"
-        message={`Comparison unlocks once ${MIN_POOL_FOR_COMPARISON} teams have been evaluated. ${soFar} so far.`}
+        title="Comparison unavailable"
+        message="Comparative analysis couldn't be generated for this evaluation."
       />
     );
   }

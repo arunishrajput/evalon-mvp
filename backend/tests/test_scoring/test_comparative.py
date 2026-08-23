@@ -10,9 +10,10 @@ from __future__ import annotations
 import uuid
 from decimal import Decimal
 
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.agents.comparative import ComparativeAgent
+from app.agents.comparative import ComparativeAgent, recompute_pool
 from app.models.enums import EvaluationStatus, SubmissionStatus, UserRole
 from app.models.evaluation import Evaluation
 from app.models.hackathon import Hackathon
@@ -42,24 +43,24 @@ async def _add_completed_submission(
     return submission
 
 
-async def test_sufficient_data_false_below_three(db_session: AsyncSession, hackathon: Hackathon) -> None:
-    """Pool of 1 (self only, no peers yet) -> insufficient."""
+async def test_sufficient_data_true_with_pool_of_one(db_session: AsyncSession, hackathon: Hackathon) -> None:
+    """Pool of 1 (self only, no peers yet) -> still sufficient; every participant gets a comparison card."""
     result = await ComparativeAgent().evaluate(
         db_session, hackathon_id=hackathon.id, submission_id=uuid.uuid4(),
         final_score=70.0, criterion_scores={}, tech_stack=["Python"],
     )
     assert result.total_submissions_in_pool == 1
-    assert result.sufficient_data is False
+    assert result.sufficient_data is True
 
 
-async def test_sufficient_data_false_with_pool_of_two(db_session: AsyncSession, hackathon: Hackathon) -> None:
+async def test_sufficient_data_true_with_pool_of_two(db_session: AsyncSession, hackathon: Hackathon) -> None:
     await _add_completed_submission(db_session, hackathon, final_score=50.0, tech_stack=["Python"])
     result = await ComparativeAgent().evaluate(
         db_session, hackathon_id=hackathon.id, submission_id=uuid.uuid4(),
         final_score=70.0, criterion_scores={}, tech_stack=["Python"],
     )
     assert result.total_submissions_in_pool == 2
-    assert result.sufficient_data is False
+    assert result.sufficient_data is True
 
 
 async def test_sufficient_data_true_at_three(db_session: AsyncSession, hackathon: Hackathon) -> None:
@@ -94,3 +95,37 @@ async def test_never_crashes_with_empty_criterion_scores(db_session: AsyncSessio
         final_score=42.0, criterion_scores={}, tech_stack=[],
     )
     assert result.criterion_comparisons == []
+
+
+async def _seed_stale_report(db_session: AsyncSession, submission_id: uuid.UUID, *, stale_pool_size: int) -> Evaluation:
+    """Simulates a `comparative` snapshot frozen from when this submission's own pipeline ran."""
+    evaluation = (
+        await db_session.execute(select(Evaluation).where(Evaluation.submission_id == submission_id))
+    ).scalar_one()
+    evaluation.report = {"comparative": {"total_submissions_in_pool": stale_pool_size, "rank_in_pool": 1}}
+    await db_session.flush()
+    return evaluation
+
+
+async def test_recompute_pool_refreshes_a_stale_snapshot(db_session: AsyncSession, hackathon: Hackathon) -> None:
+    """Submission A's own run only ever saw itself; a later peer completing should update A's stored snapshot."""
+    first = await _add_completed_submission(db_session, hackathon, final_score=70.0, tech_stack=["Python"])
+    first_evaluation = await _seed_stale_report(db_session, first.id, stale_pool_size=1)
+
+    second = await _add_completed_submission(db_session, hackathon, final_score=50.0, tech_stack=["Python"])
+    await _seed_stale_report(db_session, second.id, stale_pool_size=1)
+
+    updated = await recompute_pool(db_session, hackathon.id)
+    assert updated == 2
+
+    comparative = first_evaluation.report["comparative"]
+    assert comparative["total_submissions_in_pool"] == 2  # was frozen at 1
+    assert comparative["rank_in_pool"] == 1  # 70 still beats the 50-point peer
+    assert comparative["sufficient_data"] is True
+
+
+async def test_recompute_pool_skips_evaluations_without_a_report(db_session: AsyncSession, hackathon: Hackathon) -> None:
+    """A completed submission whose report was never written (e.g. `comparative_node` failed) is skipped, not crashed on."""
+    await _add_completed_submission(db_session, hackathon, final_score=70.0, tech_stack=["Python"])
+    updated = await recompute_pool(db_session, hackathon.id)
+    assert updated == 0

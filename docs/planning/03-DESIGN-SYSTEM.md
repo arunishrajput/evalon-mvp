@@ -281,7 +281,7 @@ Header row: agent name (`h2`) · Verdict in `compact` · `AgentAbstainedBadge` i
 Never a bare "No data." Every one names the state and offers the next action:
 
 - No submissions yet → `NO SUBMISSIONS YET` / "Share the hackathon link and they'll appear here as teams submit." / *Copy link*
-- Comparative unavailable → `COMPARISON PENDING` / "Comparative analysis unlocks once three teams have been evaluated. Two so far."
+- Comparative unavailable → `COMPARISON UNAVAILABLE` / "Comparative analysis couldn't be generated for this evaluation." (`comparative` agent failure only — every completed submission gets a comparison card regardless of pool size, refreshed as peers join; see `app/agents/comparative.py::recompute_pool`.)
 - Mentor not ready → `MENTOR PREPARING` / "Your mentor is indexing your repository. This takes about a minute."
 - Evaluation failed → `EVALUATION FAILED` / the human-readable reason / *Retry* (admin only)
 

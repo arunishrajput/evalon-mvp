@@ -6,6 +6,7 @@ from app.config import get_settings
 from app.jobs.tasks import (
     generate_embeddings,
     ingest_repository,
+    recompute_comparative,
     recompute_rankings,
     run_evaluation,
     update_hackathon_stats,
@@ -21,6 +22,7 @@ class WorkerSettings:
         ingest_repository,
         run_evaluation,
         recompute_rankings,
+        recompute_comparative,
         update_hackathon_stats,
         generate_embeddings,
     ]

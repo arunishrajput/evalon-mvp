@@ -10,6 +10,7 @@ import structlog
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.agents.comparative import recompute_pool
 from app.agents.llm_provider import get_llm_provider
 from app.config import Settings, get_settings
 from app.core.events import EventBus, get_event_bus
@@ -385,6 +386,20 @@ async def recompute_rankings(ctx: dict, hackathon_id: str) -> None:
         )
 
     await ctx["redis"].enqueue_job("update_hackathon_stats", hackathon_id)
+    await ctx["redis"].enqueue_job("recompute_comparative", hackathon_id)
+
+
+async def recompute_comparative(ctx: dict, hackathon_id: str) -> None:
+    """Refresh `comparative` on every completed submission's report — see `recompute_pool`'s docstring.
+
+    Chained after `recompute_rankings` for the same reason `update_hackathon_stats`
+    is: any submission reaching a terminal state invalidates comparison data
+    for every other completed submission in the hackathon, not just its own.
+    """
+    async with async_session_factory() as session:
+        updated = await recompute_pool(session, uuid.UUID(hackathon_id))
+        await session.commit()
+        logger.info("comparative_recomputed", hackathon_id=hackathon_id, submissions_updated=updated)
 
 
 def _bucket_label(score: float) -> str:
