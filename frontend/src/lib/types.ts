@@ -285,6 +285,10 @@ export interface Ranking {
   rank: number;
   percentile: number | null;
   normalized_score: number | null;
+  computed_rank: number;
+  computed_percentile: number | null;
+  manual_override: boolean;
+  overridden_at: string | null;
   finalized: boolean;
   finalized_at: string | null;
   computation_metadata: Record<string, unknown> | null;

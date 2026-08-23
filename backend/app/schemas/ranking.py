@@ -21,6 +21,16 @@ class RankingResponse(BaseModel):
     rank: int
     percentile: float | None
     normalized_score: float | None
+    computed_rank: int
+    computed_percentile: float | None
+    manual_override: bool
+    overridden_at: datetime | None
     finalized: bool
     finalized_at: datetime | None
     computation_metadata: dict | None
+
+
+class RankingReorderRequest(BaseModel):
+    """The full desired rank order: submission ids from 1st place to last."""
+
+    submission_ids: list[uuid.UUID]

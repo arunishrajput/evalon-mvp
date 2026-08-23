@@ -31,6 +31,8 @@ const ERROR_MESSAGES: Record<string, string> = {
   already_submitted: "You've already submitted to this hackathon.",
   submission_not_deletable: "This submission can no longer be deleted.",
   hackathon_not_ready_to_finalize: "Rankings can't be finalized yet — some evaluations are still in progress.",
+  rankings_already_finalized: "Rankings are already finalized and can no longer be reordered.",
+  invalid_ranking_reorder: "That reorder didn't include every ranked submission exactly once.",
   validation_error: "Check the highlighted fields and try again.",
   http_error: "That request couldn't be completed.",
   network_error: "Evalon couldn't reach the server. Check your connection and try again.",

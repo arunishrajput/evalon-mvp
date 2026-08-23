@@ -115,7 +115,6 @@ export default function AdminHackathonDetailPage() {
   const advanceStatus = (status: HackathonStatus) =>
     runTransition(() => api.patch(`/api/v1/hackathons/${hackathonId}/status`, { status }));
 
-  const finalize = () => runTransition(() => api.post(`/api/v1/hackathons/${hackathonId}/finalize`));
 
   const startEditing = () => {
     setEditTitle(hackathon?.title ?? "");
@@ -224,13 +223,15 @@ export default function AdminHackathonDetailPage() {
                 )}
                 {hackathon.status === "evaluating" && (
                   <Button
-                    onClick={finalize}
-                    disabled={actionPending || unsettledCount > 0}
+                    onClick={() => router.push(`/admin/hackathons/${hackathonId}/rankings`)}
+                    disabled={unsettledCount > 0}
                     title={
-                      unsettledCount > 0 ? `${unsettledCount} submission(s) are still being evaluated.` : undefined
+                      unsettledCount > 0
+                        ? `${unsettledCount} submission(s) are still being evaluated.`
+                        : "Review the computed order, adjust if needed, then finalize."
                     }
                   >
-                    Finalize rankings
+                    Review &amp; finalize rankings
                   </Button>
                 )}
                 <Button type="button" variant="outline" size="sm" onClick={startEditing} disabled={actionPending}>

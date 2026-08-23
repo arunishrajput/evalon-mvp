@@ -1,4 +1,10 @@
-"""`rankings` — computed leaderboard rows. `finalized` is the participant-visibility gate."""
+"""`rankings` — computed leaderboard rows. `finalized` is the participant-visibility gate.
+
+`rank`/`percentile` are the effective, published values — everything reads these.
+`computed_rank`/`computed_percentile` preserve the algorithm's own output as an
+audit trail even after a manual reorder (`manual_override`), so a human override
+is always distinguishable from the deterministic computation it replaced.
+"""
 
 import uuid
 from datetime import datetime
@@ -35,6 +41,13 @@ class Ranking(Base):
     rank: Mapped[int] = mapped_column(Integer, nullable=False)
     percentile: Mapped[Numeric | None] = mapped_column(Numeric(5, 2))
     normalized_score: Mapped[Numeric | None] = mapped_column(Numeric(6, 3))
+    computed_rank: Mapped[int] = mapped_column(Integer, nullable=False)
+    computed_percentile: Mapped[Numeric | None] = mapped_column(Numeric(5, 2))
+    manual_override: Mapped[bool] = mapped_column(Boolean, server_default=text("false"))
+    overridden_by: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE")
+    )
+    overridden_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     finalized: Mapped[bool] = mapped_column(Boolean, server_default=text("false"))
     finalized_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     finalized_by: Mapped[uuid.UUID | None] = mapped_column(
@@ -46,3 +59,4 @@ class Ranking(Base):
     hackathon: Mapped["Hackathon"] = relationship()
     submission: Mapped["Submission"] = relationship(back_populates="ranking")
     finalized_by_user: Mapped["User | None"] = relationship(foreign_keys=[finalized_by])
+    overridden_by_user: Mapped["User | None"] = relationship(foreign_keys=[overridden_by])

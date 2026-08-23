@@ -164,3 +164,19 @@ class HackathonNotReadyToFinalizeError(EvalonError):
     default_message = "This hackathon cannot be finalized right now."
     error_code = "hackathon_not_ready_to_finalize"
     status_code = 400
+
+
+class RankingsAlreadyFinalizedError(EvalonError):
+    """Raised when a reorder is attempted after the hackathon's rankings are already finalized."""
+
+    default_message = "Rankings are already finalized and can no longer be reordered."
+    error_code = "rankings_already_finalized"
+    status_code = 400
+
+
+class InvalidRankingReorderError(EvalonError):
+    """Raised when a reorder request doesn't name every currently ranked submission exactly once."""
+
+    default_message = "The reorder must include every currently ranked submission exactly once."
+    error_code = "invalid_ranking_reorder"
+    status_code = 400

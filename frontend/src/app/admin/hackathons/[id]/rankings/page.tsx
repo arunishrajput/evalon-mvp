@@ -49,6 +49,8 @@ export default function AdminHackathonRankingsPage() {
   const [reports, setReports] = React.useState<Map<string, Evaluation["report"]>>(new Map());
   const [error, setError] = React.useState<string | null>(null);
   const [selected, setSelected] = React.useState<Set<string>>(new Set());
+  const [actionError, setActionError] = React.useState<string | null>(null);
+  const [actionPending, setActionPending] = React.useState(false);
 
   const fetchAll = React.useCallback(() => {
     Promise.all([api.get<Hackathon>(`/api/v1/hackathons/${hackathonId}`), api.get<Ranking[]>(`/api/v1/rankings/${hackathonId}`)])
@@ -92,6 +94,30 @@ export default function AdminHackathonRankingsPage() {
   );
 
   const sortedRankings = React.useMemo(() => [...(rankings ?? [])].sort((a, b) => a.rank - b.rank), [rankings]);
+
+  const canReview = hackathon?.status === "evaluating";
+  const hasManualOverride = sortedRankings.some((r) => r.manual_override);
+
+  const runRankAction = (action: () => Promise<unknown>) => {
+    setActionPending(true);
+    setActionError(null);
+    action()
+      .then(() => fetchAll())
+      .catch((err) => setActionError(err instanceof ApiError ? err.message : "Something went wrong. Try again."))
+      .finally(() => setActionPending(false));
+  };
+
+  const swapRanks = (index: number, direction: -1 | 1) => {
+    const target = index + direction;
+    if (target < 0 || target >= sortedRankings.length) return;
+    const order = sortedRankings.map((r) => r.submission_id);
+    [order[index], order[target]] = [order[target], order[index]];
+    runRankAction(() => api.patch(`/api/v1/hackathons/${hackathonId}/rankings/reorder`, { submission_ids: order }));
+  };
+
+  const resetOrder = () => runRankAction(() => api.post(`/api/v1/hackathons/${hackathonId}/rankings/reset-order`));
+
+  const finalize = () => runRankAction(() => api.post(`/api/v1/hackathons/${hackathonId}/finalize`));
 
   const toggleSelect = (submissionId: string) => {
     setSelected((prev) => {
@@ -138,7 +164,21 @@ export default function AdminHackathonRankingsPage() {
 
       {!error && rankings !== null && rankings.length > 0 && (
         <>
-          <div className="mb-s4 flex items-center justify-between gap-s3">
+          {canReview && (
+            <div className="mb-s4 rounded-card border border-rule-strong bg-ink-50 px-s3 py-s3">
+              <p className="font-data text-[11px] font-medium uppercase tracking-[0.14em] text-warn">
+                Reviewing before publish
+              </p>
+              <p className="mt-s1 font-prose text-[13px] leading-[1.5] text-txt-mid">
+                This order isn&apos;t visible to participants yet. Use the arrows to override the computed rank,
+                then finalize to publish it — participants see the leaderboard the instant you do.
+              </p>
+            </div>
+          )}
+
+          {actionError && <p className="mb-s3 font-prose text-[13px] text-fail">{actionError}</p>}
+
+          <div className="mb-s4 flex flex-wrap items-center justify-between gap-s3">
             <p className="font-data text-[11px] font-medium uppercase tracking-[0.14em] text-txt-lo">
               {rankings.length} ranked submission{rankings.length === 1 ? "" : "s"}
             </p>
@@ -155,6 +195,16 @@ export default function AdminHackathonRankingsPage() {
               <Button variant="outline" size="sm" onClick={exportCsv}>
                 Export CSV
               </Button>
+              {canReview && hasManualOverride && (
+                <Button variant="outline" size="sm" onClick={resetOrder} disabled={actionPending}>
+                  Reset to computed order
+                </Button>
+              )}
+              {canReview && (
+                <Button size="sm" onClick={finalize} disabled={actionPending}>
+                  Finalize rankings
+                </Button>
+              )}
             </div>
           </div>
 
@@ -186,7 +236,7 @@ export default function AdminHackathonRankingsPage() {
                 </tr>
               </thead>
               <tbody>
-                {sortedRankings.map((r) => {
+                {sortedRankings.map((r, index) => {
                   const report = reports.get(r.submission_id);
                   const byCriterion = new Map((report?.scores.by_criterion ?? []).map((c) => [c.criterion, c]));
                   return (
@@ -201,7 +251,41 @@ export default function AdminHackathonRankingsPage() {
                           className="h-4 w-4 accent-signal"
                         />
                       </td>
-                      <td className="px-s3 py-s3 font-data text-[20px] font-medium tabular-nums text-txt-hi">{r.rank}</td>
+                      <td className="px-s3 py-s3">
+                        <div className="flex items-center gap-s2">
+                          <span className="font-data text-[20px] font-medium tabular-nums text-txt-hi">{r.rank}</span>
+                          {canReview && (
+                            <div className="flex flex-col">
+                              <button
+                                type="button"
+                                onClick={() => swapRanks(index, -1)}
+                                disabled={actionPending || index === 0}
+                                aria-label={`Move ${r.repo_name ?? "submission"} up one rank`}
+                                className="rounded-sm leading-none text-txt-lo hover:text-txt-hi focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-signal disabled:opacity-30"
+                              >
+                                ▲
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => swapRanks(index, 1)}
+                                disabled={actionPending || index === sortedRankings.length - 1}
+                                aria-label={`Move ${r.repo_name ?? "submission"} down one rank`}
+                                className="rounded-sm leading-none text-txt-lo hover:text-txt-hi focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-signal disabled:opacity-30"
+                              >
+                                ▼
+                              </button>
+                            </div>
+                          )}
+                          {r.manual_override && (
+                            <span
+                              title={`The algorithm ranked this #${r.computed_rank}`}
+                              className="rounded-chip border border-rule-strong px-s1 py-[1px] font-data text-[9px] font-medium uppercase leading-none tracking-[0.1em] text-warn"
+                            >
+                              Manual
+                            </span>
+                          )}
+                        </div>
+                      </td>
                       <td className="max-w-[220px] px-s3 py-s3">
                         <p className="truncate font-prose text-[15px] font-medium text-txt-hi">
                           {r.repo_name ?? "Untitled repository"}

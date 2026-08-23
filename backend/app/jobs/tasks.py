@@ -321,7 +321,13 @@ async def recompute_rankings(ctx: dict, hackathon_id: str) -> None:
     Idempotent: re-running always derives the same ranks from the same
     inputs and upserts by `(hackathon_id, submission_id)`. Never touches
     `finalized`/`finalized_at`/`finalized_by` — those are only ever set by
-    the explicit `POST /hackathons/{id}/finalize` action.
+    the explicit `POST /hackathons/{id}/finalize` action. Also never touches
+    `rank`/`percentile` on a row an admin has manually reordered
+    (`manual_override`) — this job can fire mid-review (e.g. a retried
+    submission completing), and a background recompute silently overwriting
+    a human's reorder would defeat the point of it. `computed_rank`/
+    `computed_percentile` still refresh unconditionally, so the algorithm's
+    own current answer stays visible for comparison.
     """
     bus = get_event_bus()
     async with async_session_factory() as session:
@@ -351,11 +357,14 @@ async def recompute_rankings(ctx: dict, hackathon_id: str) -> None:
                 session.add(Ranking(
                     hackathon_id=uuid.UUID(hackathon_id), submission_id=uuid.UUID(sub_id),
                     rank=rank, percentile=percentile, normalized_score=scores[sub_id],
-                    computation_metadata=metadata,
+                    computed_rank=rank, computed_percentile=percentile, computation_metadata=metadata,
                 ))
             else:
-                ranking.rank = rank
-                ranking.percentile = percentile
+                if not ranking.manual_override:
+                    ranking.rank = rank
+                    ranking.percentile = percentile
+                ranking.computed_rank = rank
+                ranking.computed_percentile = percentile
                 ranking.normalized_score = scores[sub_id]
                 ranking.computation_metadata = metadata
         await session.commit()
