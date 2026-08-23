@@ -14,6 +14,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { LoadingBlip } from "@/components/ui/loading-blip";
 import { BugSquashGame } from "@/components/evaluation/BugSquashGame";
+import { ChaseProgress } from "@/components/evaluation/ChaseProgress";
 
 function Section({ title, note, children }: { title: string; note?: string; children: React.ReactNode }) {
   return (
@@ -198,6 +199,18 @@ export default function KitchenSinkPage() {
           note="Mounted inside ProgressStream while an evaluation is actively running — click a bug before it wanders off."
         >
           <BugSquashGame className="max-w-[420px]" />
+        </Section>
+
+        <Section
+          title="ChaseProgress"
+          note="Mounted above the stage list in ProgressStream. The officer enters once the chase clears 28%; both runners tackle then cuff the instant the run is caught."
+        >
+          <div className="flex max-w-[420px] flex-col gap-s6">
+            <ChaseProgress percent={10} caught={false} />
+            <ChaseProgress percent={45} caught={false} />
+            <ChaseProgress percent={90} caught={false} />
+            <ChaseProgress percent={100} caught={true} />
+          </div>
         </Section>
 
         <Section title="Admin rail">

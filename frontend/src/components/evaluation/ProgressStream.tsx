@@ -6,6 +6,7 @@ import { useEvaluationStream } from "@/hooks/useEvaluationStream";
 import { EmptyState } from "@/components/degradation/EmptyState";
 import { ReconnectingStrip } from "@/components/degradation/ReconnectingStrip";
 import { BugSquashGame } from "./BugSquashGame";
+import { ChaseProgress } from "./ChaseProgress";
 import type { AgentCompleteEventData, ProgressEventData, TerminalEventData, TerminalEventType } from "@/lib/types";
 
 export interface ProgressStreamProps {
@@ -99,6 +100,28 @@ function deriveRows(progressEvents: ProgressEventData[], agentEvents: AgentCompl
   });
 }
 
+const AGENT_MILESTONE_PCT = [70, 85, 97] as const;
+/** How long the caught pose holds before the stream auto-collapses to its one-line summary. */
+const CATCH_HOLD_MS = 1800;
+
+/**
+ * A 0-100 read on real progress for `ChaseProgress` — the same checkpoints
+ * `deriveRows` uses, just collapsed to a single number instead of six rows.
+ * The 5-55% range comes straight off the server's own `progress_pct`;
+ * agent completions don't carry a percentage, so each one steps the chase
+ * to a fixed milestone instead.
+ */
+function deriveOverallPercent(
+  progressEvents: ProgressEventData[],
+  agentEvents: AgentCompleteEventData[],
+  terminal: boolean,
+): number {
+  if (terminal) return 100;
+  const latestPct = progressEvents.length ? progressEvents[progressEvents.length - 1].progress_pct : 0;
+  const agentPct = agentEvents.length > 0 ? AGENT_MILESTONE_PCT[Math.min(agentEvents.length, 3) - 1] : 0;
+  return Math.max(latestPct, agentPct);
+}
+
 const MARKER_CLASS: Record<RowVisualStatus, string> = {
   done: "text-ok",
   active: "text-signal",
@@ -190,13 +213,20 @@ export function ProgressStream({ submissionId, className, onTerminal }: Progress
     [stream.progressEvents, stream.agentEvents],
   );
 
+  const overallPercent = React.useMemo(
+    () => deriveOverallPercent(stream.progressEvents, stream.agentEvents, stream.terminal !== null),
+    [stream.progressEvents, stream.agentEvents, stream.terminal],
+  );
+
   const hardFailure = stream.terminal?.type === "failed" || (stream.error !== null && stream.error.recoverable === false);
 
   React.useEffect(() => {
-    if (stream.terminal && !hardFailure && !collapsedOnce.current) {
-      collapsedOnce.current = true;
-      setExpanded(false);
-    }
+    if (!stream.terminal || hardFailure || collapsedOnce.current) return;
+    collapsedOnce.current = true;
+    // Hold the collapse until the caught animation has actually played —
+    // an instant collapse would hide the payoff `ChaseProgress` exists for.
+    const timer = setTimeout(() => setExpanded(false), CATCH_HOLD_MS);
+    return () => clearTimeout(timer);
   }, [stream.terminal, hardFailure]);
 
   if (hardFailure) {
@@ -240,6 +270,7 @@ export function ProgressStream({ submissionId, className, onTerminal }: Progress
         </button>
       ) : (
         <div className="p-s3">
+          <ChaseProgress percent={overallPercent} caught={stream.terminal !== null} className="mb-s3" />
           <ul className="flex flex-col gap-s1">
             {rows.map((row, index) => (
               <StageRow key={row.id} row={row} index={index} />
