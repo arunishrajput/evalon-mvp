@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { cn } from "@/lib/utils";
+import { useCountUp } from "@/hooks/useCountUp";
 import { EvidencePopover } from "./EvidencePopover";
 
 export interface VerdictProps {
@@ -35,32 +36,6 @@ const CARD_PADDING: Record<Size, string> = {
 };
 
 const COUNT_UP_MS = 900;
-
-/** Counts 0 → target on mount; renders the final value instantly under reduced motion. */
-function useCountUp(target: number, durationMs: number): number {
-  const [value, setValue] = React.useState(target);
-
-  React.useEffect(() => {
-    const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (prefersReducedMotion) {
-      setValue(target);
-      return;
-    }
-    setValue(0);
-    let raf = 0;
-    const start = performance.now();
-    const tick = (now: number) => {
-      const progress = Math.min((now - start) / durationMs, 1);
-      const eased = 1 - (1 - progress) ** 3;
-      setValue(target * eased);
-      if (progress < 1) raf = requestAnimationFrame(tick);
-    };
-    raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
-  }, [target, durationMs]);
-
-  return value;
-}
 
 /**
  * The product's signature component (design system §4). A score is never

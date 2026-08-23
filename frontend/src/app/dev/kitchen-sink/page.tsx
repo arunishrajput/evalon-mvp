@@ -8,6 +8,7 @@ import { DegradedBanner } from "@/components/degradation/DegradedBanner";
 import { AgentAbstainedBadge } from "@/components/degradation/AgentAbstainedBadge";
 import { ModelQueueIndicator, type ModelQueueState } from "@/components/degradation/ModelQueueIndicator";
 import { EmptyState } from "@/components/degradation/EmptyState";
+import { ReconnectingStrip } from "@/components/degradation/ReconnectingStrip";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -180,10 +181,7 @@ export default function KitchenSinkPage() {
         </Section>
 
         <Section title="SSE dropped" note="Inline strip — auto-retry, no user action.">
-          <div className="flex items-center gap-s2 rounded-card border border-warn-dim bg-warn-wash px-s3 py-s2">
-            <span className="h-[6px] w-[6px] animate-pulse rounded-full bg-warn" />
-            <span className="font-data text-[11px] font-medium uppercase tracking-[0.14em] text-warn">Reconnecting…</span>
-          </div>
+          <ReconnectingStrip className="rounded-card border border-warn-dim" />
         </Section>
 
         <Section title="Admin rail">

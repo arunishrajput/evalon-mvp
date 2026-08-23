@@ -4,6 +4,7 @@ import * as React from "react";
 import { cn } from "@/lib/utils";
 import { useEvaluationStream } from "@/hooks/useEvaluationStream";
 import { EmptyState } from "@/components/degradation/EmptyState";
+import { ReconnectingStrip } from "@/components/degradation/ReconnectingStrip";
 import type { AgentCompleteEventData, ProgressEventData, TerminalEventData, TerminalEventType } from "@/lib/types";
 
 export interface ProgressStreamProps {
@@ -219,12 +220,7 @@ export function ProgressStream({ submissionId, className, onTerminal }: Progress
       aria-live={stream.terminal ? "assertive" : "polite"}
       className={cn("rounded-card border border-rule bg-ink-50", className)}
     >
-      {stream.connection === "reconnecting" && (
-        <div className="flex items-center gap-s2 border-b border-warn-dim bg-warn-wash px-s3 py-s2">
-          <span className="h-[6px] w-[6px] animate-pulse rounded-full bg-warn" />
-          <span className="font-data text-[11px] font-medium uppercase tracking-[0.14em] text-warn">Reconnecting…</span>
-        </div>
-      )}
+      {stream.connection === "reconnecting" && <ReconnectingStrip />}
 
       {stream.terminal && !expanded ? (
         <button

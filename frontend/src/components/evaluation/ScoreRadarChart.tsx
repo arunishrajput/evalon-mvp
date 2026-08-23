@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { Radar, PolarAngleAxis, PolarGrid, PolarRadiusAxis, RadarChart, ResponsiveContainer } from "recharts";
+import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { EvidencePopover } from "./EvidencePopover";
 
 export interface RadarCriterionDatum {
@@ -21,20 +22,6 @@ const MOBILE_BREAKPOINT_PX = 640;
 const TICK_BOX_H = 28;
 const TICK_BOX_W_DESKTOP = 130;
 const TICK_BOX_W_MOBILE = 56;
-
-function useIsMobile(): boolean {
-  const [isMobile, setIsMobile] = React.useState(false);
-
-  React.useEffect(() => {
-    const mql = window.matchMedia(`(max-width: ${MOBILE_BREAKPOINT_PX}px)`);
-    setIsMobile(mql.matches);
-    const listener = (event: MediaQueryListEvent) => setIsMobile(event.matches);
-    mql.addEventListener("change", listener);
-    return () => mql.removeEventListener("change", listener);
-  }, []);
-
-  return isMobile;
-}
 
 function usePrintMode(): boolean {
   const [printing, setPrinting] = React.useState(false);
@@ -101,7 +88,7 @@ function AxisTick({ x = 0, y = 0, payload, data, isMobile }: AxisTickProps) {
  * (design system §9, CLAUDE.md §9 trap 8).
  */
 export function ScoreRadarChart({ data, className }: ScoreRadarChartProps) {
-  const isMobile = useIsMobile();
+  const isMobile = useMediaQuery(`(max-width: ${MOBILE_BREAKPOINT_PX}px)`);
   const printing = usePrintMode();
 
   return (

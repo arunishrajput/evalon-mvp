@@ -1,7 +1,7 @@
 "use client";
 
-import * as React from "react";
 import { cn } from "@/lib/utils";
+import { useCountUp } from "@/hooks/useCountUp";
 
 export interface StatCardProps {
   label: string;
@@ -13,44 +13,13 @@ export interface StatCardProps {
 
 const COUNT_UP_MS = 400;
 
-/** Counts from the previous rendered value to `target` on every change — never re-animates from 0. */
-function useCountUp(target: number, durationMs: number): number {
-  const [value, setValue] = React.useState(target);
-  const fromRef = React.useRef(target);
-
-  React.useEffect(() => {
-    const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (prefersReducedMotion || fromRef.current === target) {
-      setValue(target);
-      fromRef.current = target;
-      return;
-    }
-    const from = fromRef.current;
-    let raf = 0;
-    const start = performance.now();
-    const tick = (now: number) => {
-      const progress = Math.min((now - start) / durationMs, 1);
-      setValue(Math.round(from + (target - from) * progress));
-      if (progress < 1) {
-        raf = requestAnimationFrame(tick);
-      } else {
-        fromRef.current = target;
-      }
-    };
-    raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
-  }, [target, durationMs]);
-
-  return value;
-}
-
 /**
  * Five of these make up the dashboard's top row — design system §5. No
  * icons: five icons across five cards is decoration when the label already
  * says what the card is.
  */
 export function StatCard({ label, value, delta, className }: StatCardProps) {
-  const displayValue = useCountUp(value, COUNT_UP_MS);
+  const displayValue = useCountUp(value, COUNT_UP_MS, { from: "previous" });
 
   return (
     <div className={cn("rounded-card border border-rule bg-ink-50 p-s4", className)}>
@@ -58,7 +27,7 @@ export function StatCard({ label, value, delta, className }: StatCardProps) {
         {label}
       </span>
       <div className="font-data mt-s3 tabular-nums text-[32px] font-medium leading-none tracking-[-0.02em] text-txt-hi">
-        {displayValue}
+        {Math.round(displayValue)}
       </div>
       {!!delta && (
         <p className="mt-s2 font-data text-[13px] tabular-nums text-txt-mid">

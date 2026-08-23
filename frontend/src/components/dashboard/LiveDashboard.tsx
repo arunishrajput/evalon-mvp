@@ -7,6 +7,7 @@ import { TechStackBars } from "./TechStackBars";
 import { Top5Preview } from "./Top5Preview";
 import { ModelQueueIndicator, type ModelQueueState } from "@/components/degradation/ModelQueueIndicator";
 import { EmptyState } from "@/components/degradation/EmptyState";
+import { ReconnectingStrip } from "@/components/degradation/ReconnectingStrip";
 import { useDashboardStream } from "@/hooks/useDashboardStream";
 import { api } from "@/lib/api";
 import type { Dashboard, ModelStatus } from "@/lib/types";
@@ -88,11 +89,7 @@ export function LiveDashboard({ hackathonId, initialStats }: LiveDashboardProps)
 
   return (
     <div className="flex flex-col gap-s6">
-      {connection === "reconnecting" && (
-        <div className="rounded-card border border-warn-dim bg-warn-wash px-s4 py-s2 font-data text-[11px] font-medium uppercase tracking-[0.14em] text-txt-hi">
-          Reconnecting…
-        </div>
-      )}
+      {connection === "reconnecting" && <ReconnectingStrip className="rounded-card border border-warn-dim" />}
 
       <div className="grid grid-cols-2 gap-s4 sm:grid-cols-3 lg:grid-cols-5">
         <StatCard label="Submitted" value={stats.total_submissions} delta={deltas.total_submissions} />

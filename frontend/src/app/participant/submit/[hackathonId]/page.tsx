@@ -30,7 +30,12 @@ function formatKbSize(sizeKb: number): string {
   return `${sizeKb} KB`;
 }
 
-/** Debounced, unauthenticated fetch against the public GitHub API for a live preview. */
+/** Debounced, unauthenticated fetch against the public GitHub API for a live preview.
+ *
+ * Aborts the previous in-flight fetch on every new keystroke — without this,
+ * a slow, stale request can resolve after a newer one and overwrite the
+ * correct preview with data for an already-abandoned URL.
+ */
 function useRepoPreview(repoUrl: string) {
   const [preview, setPreview] = React.useState<RepoPreview | null>(null);
   const [loading, setLoading] = React.useState(false);
@@ -43,10 +48,12 @@ function useRepoPreview(repoUrl: string) {
     if (!match) return;
 
     const [, owner, repo] = match;
+    const controller = new AbortController();
     setLoading(true);
     const timer = setTimeout(() => {
       fetch(`https://api.github.com/repos/${owner}/${repo}`, {
         headers: { Accept: "application/vnd.github+json" },
+        signal: controller.signal,
       })
         .then(async (response) => {
           if (!response.ok) {
@@ -64,12 +71,16 @@ function useRepoPreview(repoUrl: string) {
             sizeLabel: formatKbSize(data.size ?? 0),
           });
         })
-        .catch((err: Error) => setError(err.message))
+        .catch((err: Error) => {
+          if (err.name === "AbortError") return;
+          setError(err.message);
+        })
         .finally(() => setLoading(false));
     }, 400);
 
     return () => {
       clearTimeout(timer);
+      controller.abort();
       setLoading(false);
     };
   }, [repoUrl]);
