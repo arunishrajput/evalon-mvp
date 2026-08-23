@@ -12,23 +12,45 @@ Your job is to interpret these measurements into a human-readable assessment —
 
 ## Static analysis output
 
+{% if complexity %}
 **Complexity** — {{ complexity.evidence }}
 - Functions analyzed: {{ complexity.functions_analyzed }}, over threshold: {{ complexity.over_threshold_count }}
 - Worst function: {{ complexity.worst_function or "n/a" }} (complexity {{ complexity.worst_complexity or "n/a" }})
 - Average complexity: {{ complexity.average_complexity or "n/a" }}, maintainability index: {{ complexity.maintainability_index or "n/a" }}
+{% else %}
+**Complexity** — analysis failed and is unavailable for this repository. Do not score or cite this dimension.
+{% endif %}
 
+{% if docstrings %}
 **Documentation** — {{ docstrings.evidence }}
 - Definitions documented: {{ docstrings.definitions_documented }} / {{ docstrings.definitions_total }} (ratio: {{ docstrings.docstring_ratio if docstrings.docstring_ratio is not none else "n/a" }})
+{% else %}
+**Documentation** — docstring analysis failed and is unavailable for this repository. Do not score or cite docstring coverage.
+{% endif %}
+{% if structure %}
 - README score: {{ structure.readme_score }} / 100
+{% endif %}
 
-**Modularity / structure** — {{ heuristics.evidence }} — {{ structure.evidence }}
+{% if heuristics or structure %}
+**Modularity / structure** — {{ heuristics.evidence if heuristics else "heuristic analysis failed and is unavailable." }} — {{ structure.evidence if structure else "structure analysis failed and is unavailable." }}
+{% if heuristics %}
 - Avg file length: {{ heuristics.avg_file_length or "n/a" }} lines, longest file: {{ heuristics.longest_file or "n/a" }} ({{ heuristics.max_file_length or "n/a" }} lines)
 - Avg function length: {{ heuristics.avg_function_length or "n/a" }} lines, max nesting depth: {{ heuristics.max_nesting_depth or "n/a" }}
+{% endif %}
+{% if structure %}
 - Has tests dir: {{ structure.has_tests_dir }}, has CI config: {{ structure.has_ci_config }}, has Dockerfile: {{ structure.has_dockerfile }}, has license: {{ structure.has_license }}
+{% endif %}
+{% else %}
+**Modularity / structure** — analysis failed and is unavailable for this repository. Do not score or cite this dimension.
+{% endif %}
 
+{% if heuristics %}
 **Error handling** — try blocks: {{ heuristics.try_block_count }}, risky call sites: {{ heuristics.risky_call_site_count }}, ratio: {{ heuristics.error_handling_ratio if heuristics.error_handling_ratio is not none else "n/a" }}
+{% else %}
+**Error handling** — heuristic analysis failed and is unavailable for this repository. Do not score or cite this dimension.
+{% endif %}
 
-**Anti-patterns** — secrets scan: {{ secrets.evidence }} ({{ secrets.findings_count }} finding(s)) — semgrep: {{ semgrep.evidence }}{% if not semgrep.enabled %} (disabled for this run){% endif %}
+**Anti-patterns** — secrets scan: {{ secrets.evidence if secrets else "secrets scan failed and is unavailable." }}{% if secrets %} ({{ secrets.findings_count }} finding(s)){% endif %} — semgrep: {{ semgrep.evidence if semgrep else "semgrep analysis failed and is unavailable." }}{% if semgrep and not semgrep.enabled %} (disabled for this run){% endif %}
 
 {% if analyzer_notes %}
 **Analyzer notes (failures, treat as missing signal, not as a finding):**

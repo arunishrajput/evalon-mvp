@@ -26,10 +26,6 @@ _LINE_COMMENT_PREFIXES = {
     ".rs": "//", ".c": "//", ".h": "//", ".cpp": "//", ".hpp": "//", ".cs": "//",
     ".swift": "//", ".kt": "//", ".scala": "//", ".php": "//",
 }
-_FUNCTION_START_RE = re.compile(
-    r"^\s*(async\s+def\s+\w+\s*\(|def\s+\w+\s*\(|function\s+\w+\s*\(|\w+\s*=\s*(async\s+)?function\s*\(|"
-    r"(public|private|protected|static)\s+[\w<>\[\],\s]+\s+\w+\s*\(|func\s+\w+\s*\()"
-)
 _TODO_RE = re.compile(r"\b(TODO|FIXME|XXX)\b", re.IGNORECASE)
 _TRY_RE = re.compile(r"^\s*try\s*[:{]", re.MULTILINE)
 _RISKY_CALL_RE = re.compile(
@@ -87,13 +83,109 @@ def _nesting_depth(lines: list[str], *, indent_based: bool) -> int:
     return max_depth
 
 
-def _function_lengths(lines: list[str]) -> list[int]:
-    starts = [i for i, line in enumerate(lines) if _FUNCTION_START_RE.match(line)]
-    lengths = []
-    for idx, start in enumerate(starts):
-        end = starts[idx + 1] if idx + 1 < len(starts) else len(lines)
-        lengths.append(end - start)
+# Function-length detection is genuinely a heuristic, not a parser: brace/indent
+# counting has no notion of string literals or comments, so a `{` inside a
+# string is counted like any other. Acceptable at this analyzer's own stated
+# scope (it replaces ESLint, not matches it exactly) — but scanning to the
+# real closing brace/dedent, and recognizing arrow functions, matters: a
+# regex that stops at "the next function's start line" undercounts nested
+# functions, and a regex with no arrow-function pattern misses the majority
+# function form in modern JS/TS/React, the most common hackathon frontend.
+_CONTROL_KEYWORDS = frozenset(
+    {"if", "for", "while", "switch", "catch", "else", "do", "elif", "return", "new", "with"}
+)
+_KEYWORD_FUNC_RE = re.compile(
+    r"^\s*(?:export\s+)?(?:default\s+)?(?:async\s+)?(?:function\s+|func\s+|fn\s+)([A-Za-z_]\w*)\s*\("
+)
+_ARROW_FUNC_RE = re.compile(
+    r"^\s*(?:export\s+)?(?:const|let|var)\s+([A-Za-z_]\w*)\s*=\s*(?:async\s*)?"
+    r"\([^)]*\)\s*(?::\s*[\w<>\[\],\s]+)?\s*=>"
+)
+_MODIFIER_METHOD_RE = re.compile(
+    r"^\s*(?:@\w+\s*)?(?:public|private|protected|static|final|override|virtual|async)\s+"
+    r"(?:[\w<>\[\],.?]+\s+)*([A-Za-z_]\w*)\s*\([^;{}]*\)\s*\{?\s*$"
+)
+_PY_DEF_RE = re.compile(r"^(\s*)(?:async\s+)?def\s+([A-Za-z_]\w*)\s*\(")
+_BRACE_LOOKAHEAD_LINES = 3
+
+
+def _match_function_signature(line: str) -> str | None:
+    """The function/method name this line declares (brace-language patterns), or `None`."""
+    for pattern in (_KEYWORD_FUNC_RE, _ARROW_FUNC_RE, _MODIFIER_METHOD_RE):
+        match = pattern.match(line)
+        if match and match.group(1) not in _CONTROL_KEYWORDS:
+            return match.group(1)
+    return None
+
+
+def _find_open_brace(lines: list[str], start: int) -> int | None:
+    for idx in range(start, min(start + _BRACE_LOOKAHEAD_LINES, len(lines))):
+        if "{" in lines[idx]:
+            return idx
+    return None
+
+
+def _scan_to_matching_brace(lines: list[str], open_idx: int) -> int:
+    """The index of the line where the brace opened at `open_idx` closes,
+    including same-line open+close (e.g. `foo() { return 1; }`)."""
+    depth = 0
+    started = False
+    for idx in range(open_idx, len(lines)):
+        depth += lines[idx].count("{") - lines[idx].count("}")
+        if depth > 0:
+            started = True
+        if started and depth <= 0:
+            return idx
+    return len(lines) - 1
+
+
+def _brace_function_lengths(lines: list[str]) -> list[int]:
+    """Line count for every brace-delimited function/method detected. Bodies
+    aren't re-scanned for nested functions once matched — top-level function
+    boundaries only."""
+    lengths: list[int] = []
+    i, n = 0, len(lines)
+    while i < n:
+        if _match_function_signature(lines[i]) is None:
+            i += 1
+            continue
+        open_idx = _find_open_brace(lines, i)
+        if open_idx is None:
+            lengths.append(1)
+            i += 1
+            continue
+        end_idx = _scan_to_matching_brace(lines, open_idx)
+        lengths.append(end_idx - i + 1)
+        i = end_idx + 1
     return lengths
+
+
+def _python_function_lengths(lines: list[str]) -> list[int]:
+    """Line count for every `def`/`async def`, indentation-delimited."""
+    lengths: list[int] = []
+    i, n = 0, len(lines)
+    while i < n:
+        match = _PY_DEF_RE.match(lines[i])
+        if not match:
+            i += 1
+            continue
+        indent = len(match.group(1))
+        j = i + 1
+        while j < n:
+            line = lines[j]
+            if line.strip() == "":
+                j += 1
+                continue
+            if len(line) - len(line.lstrip(" ")) <= indent:
+                break
+            j += 1
+        lengths.append(j - i)
+        i += 1
+    return lengths
+
+
+def _function_lengths(lines: list[str], *, indent_based: bool) -> list[int]:
+    return _python_function_lengths(lines) if indent_based else _brace_function_lengths(lines)
 
 
 def _comment_ratio(lines: list[str], prefix: str | None) -> float | None:
@@ -123,9 +215,10 @@ def _accumulate(source_files: list[FileEntry]) -> _Accumulated:
         lines = text.splitlines()
         suffix = entry.relative_path.suffix.lower()
 
+        indent_based = suffix in _INDENT_BASED_EXTENSIONS
         acc.file_lengths.append((str(entry.relative_path), len(lines)))
-        acc.function_lengths.extend(_function_lengths(lines))
-        acc.nesting_depths.append(_nesting_depth(lines, indent_based=suffix in _INDENT_BASED_EXTENSIONS))
+        acc.function_lengths.extend(_function_lengths(lines, indent_based=indent_based))
+        acc.nesting_depths.append(_nesting_depth(lines, indent_based=indent_based))
         ratio = _comment_ratio(lines, _LINE_COMMENT_PREFIXES.get(suffix))
         if ratio is not None:
             acc.comment_ratios.append(ratio)

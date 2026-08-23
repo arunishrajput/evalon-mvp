@@ -140,10 +140,17 @@ async def ingest_repository(ctx: dict, submission_id: str) -> None:
 
         await _emit(bus, channel, "analyzing", "Running static analysis...", 38)
         static_report = run_static_analysis(clone_result.files, readme_score=readme_score, settings=settings)
+        complexity_note = (
+            f"{static_report.complexity.over_threshold_count} complex function(s)"
+            if static_report.complexity is not None else "complexity analysis unavailable"
+        )
+        secrets_note = (
+            f"{static_report.secrets.findings_count} potential secret(s) flagged"
+            if static_report.secrets is not None else "secrets scan unavailable"
+        )
         await _emit(
             bus, channel, "analyzing",
-            f"Static analysis complete — {static_report.complexity.over_threshold_count} complex function(s), "
-            f"{static_report.secrets.findings_count} potential secret(s) flagged.", 46,
+            f"Static analysis complete — {complexity_note}, {secrets_note}.", 46,
         )
 
         repo_context = build_repo_context(
@@ -170,8 +177,10 @@ async def ingest_repository(ctx: dict, submission_id: str) -> None:
             files=clone_result.total_files,
             readme_score=readme_score,
             tech_stack=tech_stack,
-            complexity_over_threshold=static_report.complexity.over_threshold_count,
-            secrets_found=static_report.secrets.findings_count,
+            complexity_over_threshold=(
+                static_report.complexity.over_threshold_count if static_report.complexity is not None else None
+            ),
+            secrets_found=static_report.secrets.findings_count if static_report.secrets is not None else None,
             code_samples=len(repo_context.code_samples),
         )
 

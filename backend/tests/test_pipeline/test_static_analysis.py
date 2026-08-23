@@ -100,6 +100,42 @@ def test_analyze_heuristics_no_source_files() -> None:
     assert report.evidence
 
 
+def test_analyze_heuristics_detects_arrow_functions(tmp_path: Path) -> None:
+    """Arrow functions (`const foo = () => {...}`) are the majority function
+    form in modern JS/TS/React — the most common hackathon frontend — and
+    were previously invisible to the length heuristic entirely."""
+    code = (
+        "const short = () => {\n  return 1;\n};\n\n"
+        "const longer = (a, b) => {\n  const x = a + b;\n  const y = x * 2;\n  return y;\n};\n"
+    )
+    files = [_entry(tmp_path, "app.tsx", code)]
+    report = analyze_heuristics(files)
+    assert report.avg_function_length is not None
+    assert report.avg_function_length > 0
+
+
+def test_analyze_heuristics_function_length_stops_at_real_closing_brace(tmp_path: Path) -> None:
+    """A function's length must be measured to its own closing brace, not to
+    the next function's start line — otherwise a nested function truncates
+    the outer function's measured length."""
+    code = (
+        "function outer() {\n"
+        "  function inner() {\n"
+        "    return 1;\n"
+        "  }\n"
+        "  return inner() + 1;\n"
+        "}\n"
+    )
+    files = [_entry(tmp_path, "app.js", code)]
+    report = analyze_heuristics(files)
+    # outer() spans all 6 lines; if length were measured as "distance to the
+    # next function start" it would be truncated to 2 lines (outer's start
+    # to inner's start) instead.
+    assert report.max_file_length == 6
+    assert report.avg_function_length is not None
+    assert report.avg_function_length > 2
+
+
 # --- structure ------------------------------------------------------------
 
 
@@ -233,7 +269,11 @@ def test_run_static_analysis_never_raises_when_an_analyzer_fails(monkeypatch: py
 
     monkeypatch.setattr(static_analysis, "analyze_complexity", _boom)
     report = run_static_analysis([], readme_score=0, settings=get_settings())
-    assert report.complexity.evidence
+    # A crashed analyzer's section is genuinely absent (None), not backfilled
+    # with a zero-value stand-in — that distinction is what lets the fallback
+    # scorer tell "crashed" apart from "ran and legitimately found nothing".
+    assert report.complexity is None
+    assert report.docstrings is not None  # every other analyzer still ran normally
     assert any("complexity" in note for note in report.analyzer_notes)
 
 
