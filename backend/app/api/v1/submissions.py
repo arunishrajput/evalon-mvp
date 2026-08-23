@@ -35,7 +35,7 @@ from app.models.hackathon_participant import HackathonParticipant
 from app.models.submission import Submission
 from app.models.user import User
 from app.pipeline.ingestion import cleanup_clone, validate_repository_url
-from app.schemas.submission import SubmissionCreate, SubmissionResponse
+from app.schemas.submission import SubmissionCategoryUpdate, SubmissionCreate, SubmissionResponse
 
 router = APIRouter(prefix="/submissions", tags=["submissions"])
 
@@ -62,6 +62,21 @@ async def _require_submission_access(
     if hackathon is not None and hackathon.admin_id == current_user.id:
         return submission
     raise PermissionDeniedError("You don't have access to this submission.")
+
+
+async def _require_organizer_access(
+    submission_id: uuid.UUID,
+    current_user: Annotated[User, Depends(get_current_user)],
+    session: Annotated[AsyncSession, Depends(get_session)],
+) -> Submission:
+    """The owning hackathon's organizer or a global admin — never the submitter themselves."""
+    submission = await _get_submission_or_404(session, submission_id)
+    if current_user.role == UserRole.ADMIN:
+        return submission
+    hackathon = await session.get(Hackathon, submission.hackathon_id)
+    if hackathon is not None and hackathon.admin_id == current_user.id:
+        return submission
+    raise PermissionDeniedError("You don't have permission to do that.")
 
 
 async def _latest_submission(session: AsyncSession, hackathon_id: uuid.UUID, user_id: uuid.UUID) -> Submission | None:
@@ -123,6 +138,19 @@ async def get_submission(
     submission: Annotated[Submission, Depends(_require_submission_access)],
 ) -> SubmissionResponse:
     """Fetch one submission."""
+    return SubmissionResponse.model_validate(submission)
+
+
+@router.patch("/{submission_id}/category", response_model=SubmissionResponse)
+async def update_submission_category(
+    payload: SubmissionCategoryUpdate,
+    submission: Annotated[Submission, Depends(_require_organizer_access)],
+    session: Annotated[AsyncSession, Depends(get_session)],
+) -> SubmissionResponse:
+    """Override the auto-derived category. Hackathon owner or admin only."""
+    submission.category = payload.category
+    await session.commit()
+    await session.refresh(submission)
     return SubmissionResponse.model_validate(submission)
 
 

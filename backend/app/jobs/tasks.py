@@ -20,7 +20,7 @@ from app.database import async_session_factory
 from app.embedding.chunker import chunk_evaluation_report, chunk_repo_context
 from app.embedding.embedder import generate_and_store_embeddings
 from app.embedding.retriever import has_embeddings
-from app.models.enums import SubmissionStatus
+from app.models.enums import ProjectCategory, SubmissionStatus
 from app.models.evaluation import Evaluation
 from app.models.hackathon import Hackathon
 from app.models.hackathon_stats import HackathonStats
@@ -32,6 +32,7 @@ from app.pipeline.context_builder import RepoContext, build_repo_context
 from app.pipeline.file_processor import (
     build_file_tree_summary,
     build_tech_stack,
+    derive_category,
     detect_language_breakdown,
     detect_project_type,
     extract_dependencies,
@@ -133,6 +134,7 @@ async def ingest_repository(ctx: dict, submission_id: str) -> None:
 
         tech_stack = build_tech_stack(project_type, dependencies, language_breakdown)
         submission.tech_stack = tech_stack
+        submission.category = derive_category(dependencies)
         await session.commit()
         await _emit(
             bus, channel, "analyzing",
@@ -188,8 +190,10 @@ async def ingest_repository(ctx: dict, submission_id: str) -> None:
     await ctx["redis"].enqueue_job("run_evaluation", submission_id)
 
 
-def _derive_repo_context(files: list[FileEntry], *, settings: Settings) -> tuple[RepoContext, list[str]]:
-    """Re-derive language/deps/README/tech-stack + static analysis + `RepoContext`.
+def _derive_repo_context(
+    files: list[FileEntry], *, settings: Settings
+) -> tuple[RepoContext, list[str], ProjectCategory]:
+    """Re-derive language/deps/README/tech-stack/category + static analysis + `RepoContext`.
 
     Used only by `run_evaluation`'s retry-safe re-derivation from the still-on-disk
     clone — `ingest_repository` above does this inline instead, since its version is
@@ -202,6 +206,7 @@ def _derive_repo_context(files: list[FileEntry], *, settings: Settings) -> tuple
     readme_text = read_readme_text(readme_entry)
     readme_score = score_readme(readme_text)
     tech_stack = build_tech_stack(project_type, dependencies, language_breakdown)
+    category = derive_category(dependencies)
     static_report = run_static_analysis(files, readme_score=readme_score, settings=settings)
     repo_context = build_repo_context(
         files,
@@ -214,7 +219,7 @@ def _derive_repo_context(files: list[FileEntry], *, settings: Settings) -> tuple
         static_analysis=static_report,
         settings=settings,
     )
-    return repo_context, tech_stack
+    return repo_context, tech_stack, category
 
 
 async def _load_evaluation_targets(session: AsyncSession, submission_id: str) -> tuple[Submission, Hackathon] | None:
@@ -275,8 +280,9 @@ async def run_evaluation(ctx: dict, submission_id: str) -> None:
             await ctx["redis"].enqueue_job("recompute_rankings", hackathon_id)
             return
 
-        repo_context, tech_stack = _derive_repo_context(clone_result.files, settings=settings)
+        repo_context, tech_stack, category = _derive_repo_context(clone_result.files, settings=settings)
         submission.tech_stack = submission.tech_stack or tech_stack
+        submission.category = submission.category or category
 
         await run_evaluation_pipeline(
             session=session, bus=bus, channel=channel,

@@ -5,8 +5,10 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+from app.models.enums import ProjectCategory
 from app.pipeline.file_processor import (
     build_tech_stack,
+    derive_category,
     detect_language_breakdown,
     detect_project_type,
     extract_dependencies,
@@ -68,6 +70,34 @@ def test_build_tech_stack_uses_known_dependency_display_names() -> None:
 def test_build_tech_stack_falls_back_to_primary_language_by_lines() -> None:
     breakdown = {"Python": {"files": 2, "lines": 100}, "Markdown": {"files": 1, "lines": 5}}
     assert build_tech_stack(None, [], breakdown) == ["Python"]
+
+
+def test_derive_category_matches_ai_ml_dependency() -> None:
+    assert derive_category(["torch", "flask"]) == ProjectCategory.AI_ML
+
+
+def test_derive_category_matches_blockchain_dependency() -> None:
+    assert derive_category(["web3", "express"]) == ProjectCategory.BLOCKCHAIN
+
+
+def test_derive_category_matches_cybersecurity_dependency() -> None:
+    assert derive_category(["scapy"]) == ProjectCategory.CYBERSECURITY
+
+
+def test_derive_category_falls_back_to_web_dev() -> None:
+    assert derive_category(["fastapi", "sqlalchemy"]) == ProjectCategory.WEB_DEV
+
+
+def test_derive_category_falls_back_to_other_when_no_keyword_matches() -> None:
+    assert derive_category(["unknownlib"]) == ProjectCategory.OTHER
+
+
+def test_derive_category_is_case_insensitive() -> None:
+    assert derive_category(["TensorFlow"]) == ProjectCategory.AI_ML
+
+
+def test_derive_category_empty_dependencies_falls_back_to_other() -> None:
+    assert derive_category([]) == ProjectCategory.OTHER
 
 
 def test_find_readme_matches_root_level_case_insensitively(tmp_path: Path) -> None:

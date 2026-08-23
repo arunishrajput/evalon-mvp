@@ -11,6 +11,7 @@ import re
 import tomllib
 from pathlib import Path
 
+from app.models.enums import ProjectCategory
 from app.pipeline.ingestion import FileEntry
 
 _EXTENSION_LANGUAGE: dict[str, str] = {
@@ -228,6 +229,48 @@ def build_tech_stack(
         primary = max(language_breakdown.items(), key=lambda kv: kv[1]["lines"])[0]
         stack.append(primary)
     return stack
+
+
+# Ordered so the first matching category wins when a repo's dependencies span
+# more than one (e.g. a Flask app that also imports pandas reads as AI_ML/
+# DATA_SCIENCE before the generic WEB_DEV catch-all, since a data/ML signal
+# is the more specific classification).
+_CATEGORY_KEYWORDS: dict[ProjectCategory, frozenset[str]] = {
+    ProjectCategory.AI_ML: frozenset(
+        {
+            "torch", "tensorflow", "keras", "scikit-learn", "sklearn", "transformers", "huggingface_hub",
+            "langchain", "openai", "anthropic", "spacy", "nltk", "xgboost", "lightgbm", "opencv-python",
+            "mediapipe", "diffusers", "onnx", "onnxruntime", "mlflow", "jax",
+        }
+    ),
+    ProjectCategory.BLOCKCHAIN: frozenset(
+        {
+            "web3", "ethers", "solidity", "hardhat", "truffle", "ganache", "solana", "anchor", "wagmi",
+            "viem", "@openzeppelin", "brownie", "eth-brownie", "web3j",
+        }
+    ),
+    ProjectCategory.CYBERSECURITY: frozenset(
+        {"scapy", "pwntools", "yara-python", "impacket", "capstone", "pycryptodome", "python-nmap"}
+    ),
+    ProjectCategory.DATA_SCIENCE: frozenset(
+        {"pandas", "numpy", "matplotlib", "seaborn", "jupyter", "scipy", "dash", "streamlit", "plotly", "statsmodels"}
+    ),
+    ProjectCategory.MOBILE_DEV: frozenset({"react-native", "expo", "flutter"}),
+    ProjectCategory.GAME_DEV: frozenset({"pygame", "phaser", "three", "babylonjs", "panda3d"}),
+    ProjectCategory.DEVOPS_INFRA: frozenset({"boto3", "kubernetes", "ansible", "pulumi", "docker"}),
+    ProjectCategory.WEB_DEV: frozenset(
+        {"react", "next", "vue", "angular", "express", "django", "flask", "fastapi", "svelte", "nuxt", "rails", "laravel"}
+    ),
+}
+
+
+def derive_category(dependencies: list[str]) -> ProjectCategory:
+    """Best-effort domain category from raw dependency names. Falls back to `OTHER`."""
+    normalized = {dep.lower() for dep in dependencies}
+    for category, keywords in _CATEGORY_KEYWORDS.items():
+        if normalized & keywords:
+            return category
+    return ProjectCategory.OTHER
 
 
 def find_readme(files: list[FileEntry]) -> FileEntry | None:

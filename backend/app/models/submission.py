@@ -21,7 +21,7 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy.types import Boolean, DateTime
 
 from app.database import Base
-from app.models.enums import SubmissionStatus, pg_enum
+from app.models.enums import ProjectCategory, SubmissionStatus, pg_enum
 
 if TYPE_CHECKING:
     from app.models.chat_session import ChatSession
@@ -61,6 +61,7 @@ class Submission(Base):
     repo_name: Mapped[str | None] = mapped_column(String(255))
     repo_description: Mapped[str | None] = mapped_column(Text)
     tech_stack: Mapped[list] = mapped_column(JSONB, server_default=text("'[]'::jsonb"))
+    category: Mapped[ProjectCategory | None] = mapped_column(pg_enum(ProjectCategory, "project_category"))
     status: Mapped[SubmissionStatus] = mapped_column(
         pg_enum(SubmissionStatus, "submission_status"),
         server_default=SubmissionStatus.PENDING.value,

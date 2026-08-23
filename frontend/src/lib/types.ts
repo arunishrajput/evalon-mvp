@@ -19,6 +19,17 @@ export type SubmissionStatus =
 
 export type EvaluationStatus = "pending" | "running" | "completed" | "failed" | "degraded";
 
+export type ProjectCategory =
+  | "ai_ml"
+  | "blockchain"
+  | "cybersecurity"
+  | "web_dev"
+  | "mobile_dev"
+  | "data_science"
+  | "devops_infra"
+  | "game_dev"
+  | "other";
+
 // ── Errors (backend/app/core/exceptions.py — every EvalonError subclass) ─
 
 export type ErrorCode =
@@ -135,6 +146,7 @@ export interface Submission {
   repo_name: string | null;
   repo_description: string | null;
   tech_stack: string[];
+  category: ProjectCategory | null;
   status: SubmissionStatus;
   error_message: string | null;
   degraded: boolean;

@@ -38,6 +38,20 @@ class SubmissionStatus(str, PyEnum):
     FAILED = "failed"
 
 
+class ProjectCategory(str, PyEnum):
+    """`submissions.category`. Best-effort, keyword-derived from dependencies at analysis time; admin-overridable."""
+
+    AI_ML = "ai_ml"
+    BLOCKCHAIN = "blockchain"
+    CYBERSECURITY = "cybersecurity"
+    WEB_DEV = "web_dev"
+    MOBILE_DEV = "mobile_dev"
+    DATA_SCIENCE = "data_science"
+    DEVOPS_INFRA = "devops_infra"
+    GAME_DEV = "game_dev"
+    OTHER = "other"
+
+
 class EvaluationStatus(str, PyEnum):
     """`evaluations.status`. This is the enum that carries `degraded`."""
 

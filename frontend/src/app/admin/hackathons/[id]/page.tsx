@@ -13,7 +13,16 @@ import { HackathonAdminNav } from "./_components/HackathonAdminNav";
 import { api, ApiError } from "@/lib/api";
 import { useAuthStore } from "@/store/auth";
 import { useAuthHydrated } from "@/store/useAuthHydrated";
-import type { Hackathon, HackathonStatus, Participant, PaginatedResponse, Ranking, Submission, SubmissionStatus } from "@/lib/types";
+import type {
+  Hackathon,
+  HackathonStatus,
+  Participant,
+  PaginatedResponse,
+  ProjectCategory,
+  Ranking,
+  Submission,
+  SubmissionStatus,
+} from "@/lib/types";
 
 const STATUS_LABEL: Record<HackathonStatus, string> = {
   draft: "Draft",
@@ -40,6 +49,20 @@ const SUBMISSION_STATUS_LABEL: Record<SubmissionStatus, string> = {
 
 const UNSETTLED: SubmissionStatus[] = ["pending", "cloning", "analyzing", "evaluating"];
 
+const CATEGORY_LABEL: Record<ProjectCategory, string> = {
+  ai_ml: "AI / ML",
+  blockchain: "Blockchain",
+  cybersecurity: "Cybersecurity",
+  web_dev: "Web Dev",
+  mobile_dev: "Mobile Dev",
+  data_science: "Data Science",
+  devops_infra: "DevOps / Infra",
+  game_dev: "Game Dev",
+  other: "Other",
+};
+
+const CATEGORY_OPTIONS = Object.keys(CATEGORY_LABEL) as ProjectCategory[];
+
 export default function AdminHackathonDetailPage() {
   const router = useRouter();
   const params = useParams<{ id: string }>();
@@ -59,6 +82,8 @@ export default function AdminHackathonDetailPage() {
   const [editDescription, setEditDescription] = React.useState("");
   const [deleteConfirming, setDeleteConfirming] = React.useState(false);
   const [deleting, setDeleting] = React.useState(false);
+  const [categoryFilter, setCategoryFilter] = React.useState<ProjectCategory | "all">("all");
+  const [categoryUpdatingId, setCategoryUpdatingId] = React.useState<string | null>(null);
 
   const fetchAll = React.useCallback(() => {
     Promise.all([
@@ -102,6 +127,21 @@ export default function AdminHackathonDetailPage() {
   }, [hackathon]);
 
   const unsettledCount = (submissions ?? []).filter((s) => UNSETTLED.includes(s.status)).length;
+
+  const visibleSubmissions = React.useMemo(() => {
+    if (categoryFilter === "all") return submissions ?? [];
+    return (submissions ?? []).filter((s) => s.category === categoryFilter);
+  }, [submissions, categoryFilter]);
+
+  const updateCategory = (submissionId: string, category: ProjectCategory) => {
+    setCategoryUpdatingId(submissionId);
+    setActionError(null);
+    api
+      .patch(`/api/v1/submissions/${submissionId}/category`, { category })
+      .then(() => fetchAll())
+      .catch((err) => setActionError(err instanceof ApiError ? err.message : "Something went wrong. Try again."))
+      .finally(() => setCategoryUpdatingId(null));
+  };
 
   const runTransition = (action: () => Promise<unknown>) => {
     setActionPending(true);
@@ -293,9 +333,31 @@ export default function AdminHackathonDetailPage() {
           </section>
 
           <section className="mt-s6">
-            <span className="font-data text-[11px] font-medium uppercase leading-none tracking-[0.14em] text-txt-lo">
-              Submissions
-            </span>
+            <div className="flex flex-wrap items-center justify-between gap-s3">
+              <span className="font-data text-[11px] font-medium uppercase leading-none tracking-[0.14em] text-txt-lo">
+                Submissions
+              </span>
+              {submissions !== null && submissions.length > 0 && (
+                <div className="flex items-center gap-s2">
+                  <Label htmlFor="category-filter" className="font-data text-[11px] uppercase tracking-[0.14em] text-txt-lo">
+                    Category
+                  </Label>
+                  <select
+                    id="category-filter"
+                    value={categoryFilter}
+                    onChange={(e) => setCategoryFilter(e.target.value as ProjectCategory | "all")}
+                    className="h-8 rounded-card border border-rule bg-ink-50 px-s2 font-data text-[12px] text-txt-hi focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-signal focus-visible:ring-offset-2 focus-visible:ring-offset-ink-0"
+                  >
+                    <option value="all">All categories</option>
+                    {CATEGORY_OPTIONS.map((category) => (
+                      <option key={category} value={category}>
+                        {CATEGORY_LABEL[category]}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
+            </div>
 
             {submissions !== null && submissions.length === 0 && (
               <div className="mt-s3">
@@ -306,12 +368,21 @@ export default function AdminHackathonDetailPage() {
               </div>
             )}
 
-            {submissions !== null && submissions.length > 0 && (
+            {submissions !== null && submissions.length > 0 && visibleSubmissions.length === 0 && (
+              <div className="mt-s3">
+                <EmptyState
+                  title="No submissions in this category"
+                  message="Try a different category, or switch back to All categories."
+                />
+              </div>
+            )}
+
+            {visibleSubmissions.length > 0 && (
               <div className="mt-s3 overflow-x-auto rounded-card border border-rule">
                 <table className="w-full border-collapse">
                   <thead>
                     <tr className="border-b border-rule text-left">
-                      {["Repository", "Participant", "Status", "Score", ""].map((head) => (
+                      {["Repository", "Participant", "Category", "Status", "Score", ""].map((head) => (
                         <th
                           key={head}
                           className="px-s3 py-s2 font-data text-[11px] font-medium uppercase tracking-[0.14em] text-txt-lo"
@@ -322,7 +393,7 @@ export default function AdminHackathonDetailPage() {
                     </tr>
                   </thead>
                   <tbody>
-                    {submissions.map((submission) => {
+                    {visibleSubmissions.map((submission) => {
                       const user = participantByUserId.get(submission.user_id);
                       const ranking = rankingBySubmission.get(submission.id);
                       return (
@@ -332,6 +403,22 @@ export default function AdminHackathonDetailPage() {
                           </td>
                           <td className="px-s3 py-s3 font-data text-[13px] text-txt-mid">
                             {user ? (user.full_name ?? user.email) : "—"}
+                          </td>
+                          <td className="px-s3 py-s3">
+                            <select
+                              aria-label="Override category"
+                              value={submission.category ?? ""}
+                              disabled={categoryUpdatingId === submission.id}
+                              onChange={(e) => updateCategory(submission.id, e.target.value as ProjectCategory)}
+                              className="rounded-chip border border-rule bg-transparent px-s2 py-s1 font-data text-[11px] font-medium uppercase leading-none tracking-[0.14em] text-txt-mid focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-signal focus-visible:ring-offset-2 focus-visible:ring-offset-ink-0 disabled:opacity-50"
+                            >
+                              {!submission.category && <option value="">Uncategorized</option>}
+                              {CATEGORY_OPTIONS.map((category) => (
+                                <option key={category} value={category}>
+                                  {CATEGORY_LABEL[category]}
+                                </option>
+                              ))}
+                            </select>
                           </td>
                           <td className="px-s3 py-s3 font-data text-[13px] uppercase tracking-[0.08em] text-txt-mid">
                             {SUBMISSION_STATUS_LABEL[submission.status]}
