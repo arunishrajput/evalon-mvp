@@ -72,10 +72,10 @@ curl -s localhost:8000/api/v1/health | jq
 
 ```bash
 make migrate      # alembic upgrade head — creates all 12 tables + the pgvector extension
-make seed         # demo admin, 3 participants, one active hackathon with weighted criteria
+make seed         # demo admin, 5 participants, one active hackathon with weighted criteria
 ```
 
-`make seed` is idempotent — running it twice never duplicates rows. The first admin account it creates is `admin@evalon.dev` / `admin123`; participants are `participant1@evalon.dev` .. `participant3@evalon.dev` / `test123`.
+`make seed` is idempotent — running it twice never duplicates rows. The first admin account it creates is `admin@evalon.dev` / `admin123`; participants are `participant1@evalon.dev` .. `participant5@evalon.dev` / `test123`.
 
 To seed fully-evaluated fixture submissions (useful for exploring the report/dashboard UI without waiting on real inference — these are clearly labelled as fixtures, never real AI output):
 

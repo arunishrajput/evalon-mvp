@@ -1,6 +1,6 @@
 """Idempotent demo data seed — safe to run twice.
 
-Creates the admin + 3 participant accounts, one active hackathon, its three
+Creates the admin + 5 participant accounts, one active hackathon, its three
 weighted criteria, and joins the participants. Run inside the backend
 container, where the app's dependencies live:
 
@@ -41,7 +41,7 @@ pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 ADMIN_EMAIL = "admin@evalon.dev"
 ADMIN_PASSWORD = "admin123"
 PARTICIPANT_PASSWORD = "test123"
-PARTICIPANT_EMAILS = [f"participant{i}@evalon.dev" for i in range(1, 4)]
+PARTICIPANT_EMAILS = [f"participant{i}@evalon.dev" for i in range(1, 6)]
 
 HACKATHON_TITLE = "AI Hackathon 2026"
 
